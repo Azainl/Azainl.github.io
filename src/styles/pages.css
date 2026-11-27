@@ -650,6 +650,19 @@ mark {
   padding-top: var(--space-6);
   border-top: 1px solid var(--rule);
 }
+/* 「收录在专题」与「相关文章」是同一种列表块，样式全部复用 .related。
+   只有一条差别：它紧挨着下面的相关文章，两个 block 各带上边框会出现双线，
+   所以去掉下边那一块的上边框（相邻选择器只在两者真的相邻时才生效）。 */
+.post-topics {
+  margin-top: var(--space-12);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--rule);
+}
+.post-topics + .related {
+  margin-top: var(--space-8);
+  border-top: none;
+  padding-top: 0;
+}
 .related-title {
   margin: 0 0 var(--space-4);
   font-family: var(--font-serif);

@@ -12,6 +12,7 @@ import { breadcrumbList, safeJsonLd } from '../utils/jsonld';
 import { lastModified, ogImagePath } from '../utils/posts';
 import { seriesSlug } from '../data/series';
 import type { SeriesContext } from '../utils/series';
+import type { ResolvedTopic } from '../utils/topics';
 // Astro 7：条目方法 post.render() 换成了具名导出 render(post)
 import { render } from 'astro:content';
 
@@ -22,9 +23,16 @@ interface Props {
   related?: CollectionEntry<'posts'>[];
   /** 系列上下文。非系列文章为 null（或 undefined），页面整块隐藏系列相关 UI */
   series?: SeriesContext | null;
+  /**
+   * 本文所属的专题（resolved，已带 meta 与顺序）。
+   * 空数组表示没被编进任何专题 —— 页面整块隐藏。
+   * 由 getStaticPaths 统一算好传入：那里已经持有全量 posts，
+   * 在这里再取一次会让每篇文章都多跑一遍全量解析。
+   */
+  topics?: ResolvedTopic[];
 }
 
-const { post, newer, older, related = [], series = null } = Astro.props;
+const { post, newer, older, related = [], series = null, topics = [] } = Astro.props;
 const { Content, headings } = await render(post);
 // Content Layer API 里 body 可能为 undefined（只有 data 的条目），给个兜底
 const minutes = readingTime(post.body ?? '');
@@ -196,6 +204,30 @@ const jsonLd = {
   <div class="prose reveal" style="--reveal-delay: 80ms">
     <Content />
   </div>
+
+    {
+      topics.length > 0 && (
+        <section class="post-topics reveal" aria-label="所属专题" style="--reveal-delay: 130ms">
+          <h2 class="related-title">收录在专题</h2>
+          <ul class="related-list">
+            {topics.map((t) => {
+              // 专题内的序号：顺序即阅读顺序，和 /topics/<slug>/ 页一致
+              const k = t.posts.findIndex((p) => p.id === post.id) + 1;
+              return (
+                <li>
+                  <a href={url(`/topics/${t.meta.slug}/`)}>
+                    <span class="related-name">{t.meta.name}</span>
+                    <span class="related-meta">
+                      第 {k} 篇 / 共 {t.posts.length} 篇
+                    </span>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )
+    }
 
     {
       related.length > 0 && (

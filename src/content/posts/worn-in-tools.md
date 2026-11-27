@@ -3,6 +3,8 @@ title: "把工具用旧"
 description: "每隔一阵就有新的笔记软件、新的终端、新的编辑器冒出来。但我越来越倾向于把一套用旧，而不是追着换新。"
 date: 2026-08-27
 tags: ["随笔", "思考", "工具"]
+series: "工具的手感"
+seriesOrder: 1
 featured: true
 ---
 

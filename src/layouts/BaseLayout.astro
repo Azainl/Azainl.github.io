@@ -115,9 +115,14 @@ const ogImageUrl = new URL(url(ogImage), Astro.site).href;
     <ClientRouter />
     <script is:inline>
       // 首屏同步执行，避免主题闪烁（FOUC）。
-      // 主题只有 light / dark 两个状态；没存过显式偏好时，初始值取系统偏好
-      // （默认跟随系统，但它不是一个可停留的第三态）。这段必须与
-      // Header.astro 里的 currentPref()/systemPref() 保持一致。
+      //
+      // ⚠️ 这里的主题判断与 src/scripts/theme-pref.ts 的 resolvePref() 是
+      // **同一套规则的两份实现**，而且是刻意的：本段必须同步执行，
+      // 不能 import ES 模块（模块是异步的，等到它执行完首屏已经闪过了）。
+      // 改规则时两处都要改 —— 断言「主题-首屏跟随系统」会同时校验两边结果，
+      // 只要有一处不一致就会转红。
+      //
+      // 规则：存过合法的 light/dark 就用它，否则跟随系统（不是第三态）。
       (() => {
         const root = document.documentElement;
         root.classList.add('js');

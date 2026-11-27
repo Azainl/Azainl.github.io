@@ -187,11 +187,6 @@ async function runPage(
   await cdp.ready;
   await cdp.send('Page.enable');
   await cdp.send('Runtime.enable');
-  // 需要在页面脚本之前打桩时用（例如 Web Share API 必须在首次加载前存在，
-  // 否则按钮的监听与显隐在初始化时就已经定型）。reload 后同样会执行。
-  if (initScript) {
-    await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: initScript });
-  }
   await cdp.send('Emulation.setDeviceMetricsOverride', {
     width,
     height,
@@ -214,6 +209,13 @@ async function runPage(
   await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
     source: 'try { localStorage.clear() } catch {}',
   });
+  // 用例自己的打桩**必须排在 clear 之后**注册：addScriptToEvaluateOnNewDocument
+  // 按注册顺序执行，反过来的话 clear 会把用例预置的 localStorage 一并抹掉。
+  // 实测踩过：先注册 setItem('theme','dark')、再注册 clear，页面加载后
+  // stored=null、theme=light —— 用例想测的「已有显式偏好」根本没建立起来。
+  if (initScript) {
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: initScript });
+  }
   await cdp.send('Page.navigate', { url });
   await sleep(1200);
   try {
@@ -365,6 +367,32 @@ await runPage(`${BASE}/`, async (cdp, label) => {
   check(`${label}: 未选择时跟随系统换色`, r2.theme === 'light' && r2.dark === false, r2.theme);
   check(`${label}: 自动跟随仍不写 localStorage`, r2.stored === null, String(r2.stored));
 }, '主题-首屏跟随系统', { dark: true });
+// 已有显式偏好时，首屏脚本与按钮读取必须给出同一个结果。
+// 这两处曾各写一份判断（BaseLayout 内联 / Header 的 currentPref），
+// 靠注释维持一致 —— 改一处忘另一处就会「首屏闪一下、按钮说反了」。
+// 现在共享 theme-pref.ts，这条断言守住的是「两边结果等价」这件事本身。
+// 用 initScript 预置偏好：runPage 会先 clear 再执行 initScript，见其注释。
+await runPage(
+  `${BASE}/`,
+  async (cdp, label) => {
+    const r = await evaluate(cdp, `(() => {
+      const root = document.documentElement;
+      return {
+        firstPaint: root.dataset.theme,
+        dark: root.classList.contains('dark'),
+        stored: localStorage.getItem('theme'),
+        btnLabel: document.getElementById('theme-toggle')?.getAttribute('aria-label'),
+      };
+    })()`);
+    // 系统偏好是 light，但存了 dark → 首屏必须取 dark，不能被系统值覆盖
+    check(`${label}: 显式偏好压过系统`, r.firstPaint === 'dark' && r.dark === true, String(r.firstPaint));
+    check(`${label}: 未擅自改写存储值`, r.stored === 'dark', String(r.stored));
+    // 按钮文案是按 currentPref() 算的：它也必须认为是 dark，才会说「切到浅色」
+    check(`${label}: 按钮与首屏同源`, r.btnLabel === '切换到浅色主题', String(r.btnLabel));
+  },
+  '主题-显式偏好优先',
+  { initScript: "try{localStorage.setItem('theme','dark')}catch{}" },
+);
 await runPage(`${BASE}/`, async (cdp, label) => {
   const r = await evaluate(cdp, `(async () => {
     const btn = document.getElementById('theme-toggle');
@@ -1358,8 +1386,24 @@ check('站点地图存在', sitemapRes.ok);
   const seriesDir = join(distRss, 'series');
   const tagFiles = readdirSync(tagDir).filter((f) => f.endsWith('.xml')).sort();
   const seriesFiles = readdirSync(seriesDir).filter((f) => f.endsWith('.xml')).sort();
-  check('T-26 标签子 feed 落盘 12 个', tagFiles.length === 12, `${tagFiles.length} 个`);
-  check('T-26 系列子 feed 落盘 1 个', seriesFiles.length === 1, seriesFiles.join(','));
+  // 期望数量从数据源推导，不写死 —— 加一个系列/标签不该让断言假红。
+  // 与下文 2209 行解析 tags.ts 的做法一致（正则抠出 name/slug 对）。
+  const countMeta = (file) =>
+    [...readFileSync(join(ROOT, 'src/data', file), 'utf8').matchAll(
+      /\{\s*name:\s*'[^']+',\s*slug:\s*'[^']+'/g,
+    )].length;
+  const expectedTags = countMeta('tags.ts');
+  const expectedSeries = countMeta('series.ts');
+  check(
+    `T-26 标签子 feed 落盘 ${expectedTags} 个`,
+    tagFiles.length === expectedTags,
+    `${tagFiles.length} 个`,
+  );
+  check(
+    `T-26 系列子 feed 落盘 ${expectedSeries} 个`,
+    seriesFiles.length === expectedSeries,
+    seriesFiles.join(','),
+  );
 
   // 用 dist 里的标签页目录名反查 slug → 该标签的文章页数，作为子 feed 条数的独立口径
   const tagPageCounts = new Map();

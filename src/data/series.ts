@@ -21,6 +21,18 @@ export const SERIES: SeriesMeta[] = [
     description:
       '从一个空目录到上线：建站选型、写作发布流程、图片处理、构建提速、订阅源与发布前检查。',
   },
+  {
+    name: '工具的手感',
+    slug: 'tool-sense',
+    description:
+      '先想清楚为什么要用旧一套工具，再落到具体做法：PowerShell 工具箱、终端别名、命令行里的查找。',
+  },
+  {
+    name: '读书与重读',
+    slug: 'reading-notes',
+    description:
+      '从半年的读书盘点，到两本值得读第二遍的书，最后回到一个更基本的问题：书为什么读不完。',
+  },
 ];
 
 const byName = new Map(SERIES.map((s) => [s.name, s]));

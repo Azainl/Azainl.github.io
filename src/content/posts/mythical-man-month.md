@@ -3,6 +3,8 @@ title: "重读《人月神话》"
 description: "一本写了快五十年的软件工程书，关于为什么加人会让项目更晚、为什么没有银弹。重读时的几点记录。"
 date: 2026-08-21
 tags: ["阅读", "思考"]
+series: "读书与重读"
+seriesOrder: 3
 featured: true
 ---
 

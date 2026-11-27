@@ -3,6 +3,8 @@ title: "我的 PowerShell 常用工具箱"
 description: "几个日常高频使用的 PowerShell 小技巧：批量重命名、查找大文件、清理磁盘、查看进程。"
 date: 2026-08-01
 tags: ["工具", "效率"]
+series: "工具的手感"
+seriesOrder: 2
 ---
 
 Windows 上我大部分时间在用 PowerShell，时间久了攒下几个高频使用的命令片段，整理出来备用。
