@@ -1,0 +1,94 @@
+/* ============================================================
+   标签
+   （从 pages.css 拆出，规则内容未改；@import 顺序即层叠顺序）
+   ============================================================ */
+
+.tag-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+}
+
+.tag {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--ink-3);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-inline);
+  /* 竖直内边距 0.15rem：13px 字号下总高约 28px ——
+     再小会显得局促（实测 0.1rem 时仅 19px，像被压扁），
+     再大就抢标题的注意力。标签是元信息，不是按钮。 */
+  padding: 0.2rem 0.6rem;
+  transition: color 0.15s ease, border-color 0.15s ease,
+    background-color 0.15s ease;
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
+}
+
+.tag:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.tag-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.tag-cloud .tag {
+  padding: 0.35rem 0.85rem;
+  display: inline-flex;
+  align-items: baseline;
+  border-radius: var(--radius-pill);
+  transition: color 0.15s ease, border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+/* 标签总览是「可点的一整片」，这里的标签才配得上胶囊形态 */
+.tag-cloud .tag:hover {
+  background: var(--bg-soft);
+}
+
+/* 标签计数：标签云与首页「按主题」两处共用同一套数字样式 */
+.tag .count {
+  color: var(--ink-3);
+  margin-left: 0.4rem;
+  font-size: 0.8em;
+  /* 数字等宽，标签并排时计数不会参差不齐 */
+  font-variant-numeric: tabular-nums;
+}
+
+.tag-current {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.back-row {
+  margin-top: var(--space-8);
+}
+
+.back-link {
+  display: inline-block;
+  padding: 0.5rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: var(--text-ui);
+  transition: color 0.15s ease, border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.back-link:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--bg-soft);
+}

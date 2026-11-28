@@ -1,0 +1,145 @@
+/* ============================================================
+   搜索页
+   （从 pages.css 拆出，规则内容未改；@import 顺序即层叠顺序）
+   ============================================================ */
+
+.search-page {
+  max-width: var(--container-wide);
+  margin: 0 auto;
+  padding: var(--space-12) var(--gutter) var(--space-16);
+}
+
+.search-box {
+  position: relative;
+  margin-bottom: var(--space-8);
+}
+
+.search-box > [data-icon] {
+  position: absolute;
+  left: 1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ink-3);
+  font-size: 1.2rem;
+  pointer-events: none;
+}
+
+/* 内联 SVG 图标（astro-icon 统一输出 <svg data-icon>） */
+svg[data-icon] {
+  width: 1.2em;
+  height: 1.2em;
+  display: inline-block;
+  vertical-align: -0.125em;
+  flex-shrink: 0;
+}
+
+.search-input {
+  width: 100%;
+  padding: 0.8rem 3.25rem 0.8rem 2.85rem;
+  font-family: inherit;
+  font-size: var(--text-md);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.search-input::placeholder {
+  color: var(--ink-3);
+}
+
+.search-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.search-clear {
+  position: absolute;
+  right: 0.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 2rem;
+  height: 2rem;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink-3);
+  font-size: var(--text-base);
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.search-clear.visible {
+  display: inline-flex;
+}
+
+.search-clear:hover {
+  color: var(--accent);
+  background: var(--bg-soft);
+}
+
+.search-meta {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+  margin: 0 0 1.25rem;
+}
+
+/* 搜索的四种状态：载入中 / 待输入 / 无结果 / 出错 */
+.search-status {
+  padding: var(--space-12) 0;
+  color: var(--ink-2);
+}
+
+.search-status p {
+  margin: 0;
+}
+
+.post-row .search-snippet {
+  color: var(--ink-3);
+  font-size: var(--text-ui);
+  margin-top: var(--space-1);
+}
+
+/* 搜索高亮：底与字都取令牌，且底色**不透明** ——
+   半透明底会随容器（--bg / --surface）合成出不同对比度，
+   在 --bg 上浅色仅 4.21:1（不达 AA）。改为不透明后与容器无关。
+   实测：浅色 5.37:1，深色 4.98:1。 */
+mark {
+  background: var(--mark-bg);
+  color: var(--mark-ink);
+  border-radius: var(--radius-inline);
+  padding: 0 0.15em;
+}
+
+/* 页面题头：与页头共用同一条左边缘（--container-wide） */
+.page-head {
+  max-width: var(--container-wide);
+  margin: 0 auto;
+  padding: var(--space-12) var(--gutter) var(--space-8);
+}
+
+.page-head h1 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: var(--text-h1);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  max-width: 18em;
+  text-wrap: balance;
+}
+
+.page-head p {
+  margin: var(--space-3) 0 0;
+  color: var(--ink-2);
+  font-family: var(--font-serif);
+  font-size: var(--text-md);
+  max-width: var(--measure);
+  text-wrap: pretty;
+}

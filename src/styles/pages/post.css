@@ -1,0 +1,491 @@
+/* ============================================================
+   文章页 + 宽屏三列居中（≥1280px，且本文有目录）
+   （从 pages.css 拆出，规则内容未改；@import 顺序即层叠顺序）
+   ============================================================ */
+
+.post {
+  /* 文章列 = 正文列 + 两侧内边距（≤1279px）。
+     不要在中屏用 --container-wide：那会让标题横跨 58rem、而正文只有 34rem，
+     二者之间留下一大片没有内容的死区（实测桌面端约 380px）。
+     收窄后正文、标题、导语、标签共用同一条左右边缘。
+
+     ≥1280px 的宽屏分支在下方接管（只对有目录的文章生效）：容器按
+     "左留白 + 正文 + 右目录"三列展开，左右两条旁注列等宽，正文仍然居中；
+     目录从视口右侧的浮层移进右侧那条列里（见 post-extras.css 的
+     ≥1280px 分支），于是"两侧各 400px 空白"变成"正文居中 + 贴右旁注"，
+     而不是把正文整体推到左边。 */
+  max-width: calc(var(--measure) + 2.5rem);
+  margin: 0 auto;
+  padding: var(--space-12) var(--gutter) var(--space-16);
+}
+
+.post-header {
+  margin-bottom: var(--space-8);
+  padding-bottom: var(--space-6);
+  border-bottom: 1px solid var(--rule);
+}
+
+.post-meta {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+  margin: 0 0 var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.post-meta .dot {
+  color: var(--rule);
+}
+
+/* 系列条：文章页头部的「本系列共 N 篇 · 第 k 篇」。
+   用左侧一条竖线把自己和上面的元信息行区分开，而不是再加一个圆角胶囊 ——
+   胶囊会和 .tag 抢同一层视觉语言（标签才是胶囊）。 */
+.post-series {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  /* 系列条也是一块可点的区域，跟着全站软化的语言走：
+     极轻暖底 + 软拐角 + 左缘一根圆头竖线（不是硬直角方块）。 */
+  padding: 0.4rem 0.8rem;
+  background: color-mix(in srgb, var(--bg-soft) 60%, transparent);
+  border-radius: var(--radius);
+  border-left: 2px solid var(--accent);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}
+.post-series svg {
+  flex: none;
+  color: var(--accent);
+}
+.post-series-link {
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 0.2em;
+  transition: color 0.15s ease, text-decoration-color 0.15s ease;
+}
+.post-series-link:hover {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}
+.post-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: var(--text-h1);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  /* 极长的英文单词 / URL 也能断行，避免窄屏横向溢出 */
+  overflow-wrap: break-word;
+}
+
+/* 导语：与正文拉开可见层级，但仍在正文色系内，不抢标题 */
+.post-lead {
+  margin: var(--space-4) 0 0;
+  font-family: var(--font-serif);
+  font-size: var(--text-lead);
+  line-height: 1.6;
+  color: var(--ink-2);
+  max-width: var(--measure);
+  text-wrap: pretty;
+}
+
+.post-header .tag-list {
+  margin-top: var(--space-6);
+}
+
+.post-footer {
+  margin-top: var(--space-16);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--rule);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  font-size: var(--text-ui);
+}
+
+.post-footer a {
+  color: var(--ink-2);
+  transition: color 0.15s ease;
+}
+
+.post-footer a:hover {
+  color: var(--accent);
+}
+
+/* 归档页：年份锚点条 */
+.archive-years {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  max-width: var(--container-wide);
+  margin: 0 auto;
+  padding: 0 var(--gutter) var(--space-6);
+}
+.archive-year-link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  padding: 0.2rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+  text-decoration: none;
+  transition: border-color 0.15s ease, color 0.15s ease,
+    background-color 0.15s ease;
+}
+.archive-year-link:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--bg-soft);
+}
+.archive-year-count {
+  color: var(--ink-3);
+  font-size: var(--text-2xs);
+}
+
+/* 滚动到锚点时给年份留出页头高度，否则标题会被固定页头压住 */
+.archive-year {
+  scroll-margin-top: calc(var(--header-h) + 1rem);
+}
+
+/* 归档页的月份小标题：比年份低一级，比文章行高一级。
+   用一条短的 accent 横线代替缩进来表达层级。 */
+.month-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-6) 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  color: var(--ink-3);
+  letter-spacing: 0.04em;
+}
+.month-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--rule);
+}
+.month-group:first-of-type .month-label {
+  margin-top: var(--space-4);
+}
+
+.post-footer .post-revision {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+.post-revision time {
+  color: var(--ink-2);
+}
+
+/* 「← 返回首页」是全文最后一句，也是整篇文章的收束点：
+   单独成行、水平居中，并且上下留白相等。
+   此前它是整宽 block + 左对齐：墨迹贴死栏左缘、右侧空出 477px，
+   上方只隔 15px（紧贴修订行）、下方却有 67px —— 既没居中，也不对称，
+   读起来像"话没说完就断了"。
+   上边距 = --space-16 − --space-3（64 − 12 = 52），加上 .post-footer 的
+   --space-3 gap，净空正好等于 --space-16，也就等于 <article> 的下内边距。
+   写成令牌相减而不是 52px：下方留白的基准就是这个 --space-16，
+   一旦它改了，这里跟着自动对齐，不会退化成"上 52 下 64"的错位。 */
+.post-footer .back {
+  margin-top: calc(var(--space-16) - var(--space-3));
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}
+
+/* 分享工具条：沿用目录按钮的细边框小按钮，不引入新的视觉语言。
+   放在文末 footer，不参与首屏，也不产生 CLS。 */
+.post-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+.post-action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 2.25rem;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease,
+    background-color 0.15s ease, box-shadow 0.2s ease;
+}
+.post-action:hover,
+.post-action:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: var(--shadow-card);
+}
+.post-action svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+  pointer-events: none;
+}
+.post-action.copied {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* 打印专用元素：屏幕端不占位、不进可访问性树的视觉呈现，
+   但内容仍在 DOM 里，打印媒体下由 print.css 显示。 */
+.print-only {
+  display: none;
+}
+
+/* 上一篇 / 下一篇：纸面卡片，靠细线与底色分区，不靠阴影 */
+.post-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+/* 两张卡片是页面里少有的"独立纸片"，给它们一层几乎看不见的柔和投影，
+   让白卡从暖纸上浮起来 —— 这是"软"的主要来源，不靠粗边框。 */
+.post-nav-link {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4) 1.15rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  text-decoration: none;
+  color: var(--ink);
+  transition: border-color 0.15s ease, box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+.post-nav-link:hover {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-popover);
+  transform: translateY(-1px);
+}
+.post-nav-link.older {
+  text-align: right;
+}
+.post-nav-dir {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}
+.post-nav-title {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* 系列内导航：与全站「上一篇 / 下一篇」是**两回事**，所以长得不一样。
+   全站导航是按日期的两张并列卡片（可能跨系列）；这里是一个带系列名与
+   进度的整体区块 —— 左侧同样用 accent 竖线呼应头部的系列条。 */
+.post-series-nav {
+  margin-bottom: var(--space-6);
+  padding: var(--space-4) 1.15rem;
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--accent);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+.post-series-nav-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}
+.post-series-nav-count {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.post-series-nav-links {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+.post-footer .post-series-step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  text-decoration: none;
+  color: var(--ink);
+}
+.post-series-step.next {
+  text-align: right;
+}
+.post-series-step-dir {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}
+.post-series-step-title {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  line-height: 1.4;
+}
+@media (max-width: 640px) {
+  .post-series-nav-links {
+    grid-template-columns: 1fr;
+  }
+  .post-series-step.next {
+    text-align: left;
+  }
+}
+/* 相关文章：细线分隔的行，而不是一排圆角盒子 —— 一排盒子会变成卡片墙 */
+.related {
+  margin-top: var(--space-12);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--rule);
+}
+/* 「收录在专题」与「相关文章」是同一种列表块，样式全部复用 .related。
+   只有一条差别：它紧挨着下面的相关文章，两个 block 各带上边框会出现双线，
+   所以去掉下边那一块的上边框（相邻选择器只在两者真的相邻时才生效）。 */
+.post-topics {
+  margin-top: var(--space-12);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--rule);
+}
+.post-topics + .related {
+  margin-top: var(--space-8);
+  border-top: none;
+  padding-top: 0;
+}
+.related-title {
+  margin: 0 0 var(--space-4);
+  font-family: var(--font-serif);
+  font-size: var(--text-h3);
+  font-weight: 600;
+}
+.related-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0;
+}
+.related-list li {
+  border-top: 1px solid var(--rule);
+}
+.related-list a {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-4);
+  padding: 0.8rem 0.7rem;
+  border-radius: var(--radius-inline);
+  text-decoration: none;
+  color: var(--ink);
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+.related-list a:hover {
+  color: var(--accent);
+  background: var(--bg-soft);
+}
+.related-name {
+  font-family: var(--font-serif);
+  font-weight: 500;
+}
+.related-meta {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+/* ============================================================
+   宽屏三列居中（≥1280px，且本文有目录）
+   ------------------------------------------------------------
+   文章整体必须居中。宽屏加目录后最容易犯的错是让正文贴内容带左缘、
+   把余量全塞到右边 —— 视觉重心立刻偏左。这里用对称三列避免它：
+     左留白（--toc-col） | 正文（--measure） | 目录（--toc-col）
+   左右两条旁注列等宽，正文中线与视口中线重合；目录紧贴正文右缘，
+   而不是被推到页边。容器宽度 = 正文 + 两条旁注列 + 两道列距 +
+   两侧 gutter，正好把三列包住；再靠 margin:auto 在视口里居中。
+
+   判据是 :has(> .toc-rail) 而不是只看视口：没有目录的文章不需要旁注栏，
+   硬撑成三列只会在两侧留出永远空着的格子 —— 那种文章继续用
+   ≤1279px 的收窄列，对称留白反而是对的。
+   ============================================================ */
+@media (min-width: 1280px) {
+  .post:has(> .toc-rail) {
+    max-width: calc(
+      var(--measure) + 2 * var(--toc-col) + 2 * var(--space-12) +
+        2 * var(--gutter)
+    );
+    display: grid;
+    /* 左列留白与右列目录等宽，中间才是正文（30 字/行护栏，不许被拉伸）。
+       目录固定 --toc-col：注栏一宽就会被读成"第二根正文柱"，
+       旁注的身份靠窄来维持。
+
+       正文列的下限写死 280px，不能写成 rem：三列全是 rem 时，用户把
+       浏览器默认字号调大，三列总和会超出视口，而 minmax(0, ...) 允许
+       正文列被无限压缩 —— 两侧 rem 列是刚性的，正文就会被一路压成
+       一条竖线，还不报错、不溢出，只是静默变得不可读（实测 1280 视口
+       下 40px 字号时正文宽 0）。用绝对像素做下限，放大字号时先让两侧
+       目录列收缩（旁注窄了无所谓），正文始终留得住。代价是字号大到
+       600% 以上容器会撑出横向滚动条 —— 可感知、可滚，比静默塌陷好。 */
+    grid-template-columns:
+      minmax(0, var(--toc-col)) minmax(280px, var(--measure))
+      minmax(0, var(--toc-col));
+    justify-content: center;
+    column-gap: var(--space-12);
+    align-items: start;
+  }
+
+  /* 所有子块默认落在第二列，按 DOM 顺序往下排；只把目录单独拨到第三列。
+     用 grid-column 而不是 grid-area：后者需要给每块写死行号，
+     而「相关文章」「页脚」在部分文章里是条件渲染的。
+
+     这里刻意用 :not(.toc-rail) 兜底，而不是逐个列出 .post-header /
+     .prose / .related / .post-footer：白名单漏写一个，那个块就会落到
+     第 1 列（左侧留白列），表现为正文左边凭空多出一块内容 —— 而且
+     浏览器不报错、不溢出，只是静默错位。将来在 .post 里加块
+     （比如"引用本文""许可声明"）时，兜底写法不用回来改这里。 */
+  .post:has(> .toc-rail) > :not(.toc-rail) {
+    grid-column: 2;
+  }
+
+  /* 目录占第三列并跨满主体高度。span 写到 5 是留余量：文章若没有
+     「相关文章」，实际只有 4 行，多出来的 span 只会生成一条零高的
+     隐含行，不会撑出空白；而写少了会让目录在中途被截断。
+     第一列刻意不放任何内容 —— 它的唯一作用是让第二列（正文）居中。 */
+  .post:has(> .toc-rail) > .toc-rail {
+    grid-column: 3;
+    grid-row: 1 / span 5;
+  }
+}

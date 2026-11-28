@@ -1,0 +1,108 @@
+/**
+ * 页头主题：按钮交互 / meta theme-color / 系统偏好监听。
+ *
+ * 从 Header.astro 的 script 抽出（规则内容未改，仅去掉两格缩进）。
+ * 抽出理由：Header 632 行、脚本占 542 行，主题与搜索两块互不相干却挤在一起。
+ *
+ * 当前该是什么主题的判断不在本文件 —— 见 theme-pref.ts，它同时被
+ * BaseLayout 的首屏内联脚本以同一规则实现（那边不能 import，必须同步执行防 FOUC）。
+ */
+import { resolvePref, type ThemePref } from './theme-pref';
+const THEME_LABELS: Record<ThemePref, string> = {
+  light: '浅色',
+  dark: '深色',
+};
+
+/** 系统当前偏好，仅用作没有显式选择时的初始值 */
+function systemPref(): ThemePref {
+  return window.matchMedia('(prefers-color-scheme: dark)').matches
+    ? 'dark'
+    : 'light';
+}
+
+/**
+ * 当前生效的主题。判断逻辑在 theme-pref.ts，与 BaseLayout 的首屏脚本同源
+ * （那边内联的是同一个函数，见 BaseLayout 里的说明）。
+ */
+function currentPref(): ThemePref {
+  return resolvePref(localStorage.getItem('theme'), systemPref() === 'dark');
+}
+
+/** 按钮文本说明「点了会切到哪个」，不是当前状态——按钮要预言自己的结果 */
+function syncToggleLabel(pref: ThemePref): void {
+  const toggle = document.getElementById('theme-toggle');
+  if (!toggle) return;
+  const next = THEME_LABELS[pref === 'dark' ? 'light' : 'dark'];
+  toggle.setAttribute('aria-label', `切换到${next}主题`);
+  toggle.setAttribute('title', `切换到${next}主题`);
+}
+
+/**
+ * 让 theme-color 与实际底色一致。
+ *
+ * 两处 meta 的 media 分支只认**系统**偏好；用户显式选过之后主题可能与
+ * 系统相反，那时 media 分支给出的就是错的颜色。
+ * 这里按实际渲染出的 --bg 回写两处 meta —— 直接取值而不是再抄一份十六进制，
+ * 保证与令牌同源、不会再次漂移。
+ */
+function syncThemeColor(): void {
+  // 必须读 **--bg 令牌**，不能读 body 的 computed backgroundColor：
+  // body 上有 0.25s 的 background-color 过渡，切换主题后立刻取到的是
+  // 过渡中的中间色，而过一会儿又不会再有第二次同步——实测 meta 会因此
+  // 停在旧色（切到深色后 meta 仍是浅色）。自定义属性不参与过渡，
+  // 取到的就是当前主题的真实底色，也保证与令牌同源。
+  const bg = getComputedStyle(document.documentElement)
+    .getPropertyValue('--bg')
+    .trim();
+  if (!bg) return;
+  document
+    .querySelectorAll('meta[name="theme-color"]')
+    .forEach((m) => m.setAttribute('content', bg));
+}
+
+/**
+ * 应用主题。
+ *
+ * persist=false 只用于「跟随系统」的自动跟随：那时用户还没有显式选择，
+ * 不能把系统值写进 localStorage，否则下一次系统换色就不再跟随了。
+ */
+function applyTheme(pref: ThemePref, persist = true): void {
+  const root = document.documentElement;
+  root.dataset.theme = pref;
+  if (persist) localStorage.setItem('theme', pref);
+  root.classList.toggle('dark', pref === 'dark');
+  syncToggleLabel(pref);
+  syncThemeColor();
+}
+
+// 系统主题监听只需要挂一次：MediaQueryList 不随页面切换重建，
+// 每次 initTheme 都 addEventListener 会越积越多
+let systemBound = false;
+
+/** 主题切换：两个状态来回翻，独立于搜索框初始化。由 Header 在每次 page-load 调用 */
+export function initTheme() {
+  const toggle = document.getElementById('theme-toggle');
+  if (!toggle || toggle.dataset.inited) return;
+  toggle.dataset.inited = 'true';
+
+  // 进入页面时先把无障碍文本与 theme-color 同步成真实主题
+  // （显式偏好可能与系统相反，此时 meta 的 media 分支给的颜色是错的）
+  syncToggleLabel(currentPref());
+  syncThemeColor();
+
+  toggle.addEventListener('click', () => {
+    // 翻的是「当前实际显示的那个」，不是存过的值——首次点击时还没有
+    // 存过值，但用户看到的是系统给的那个，点一下就该翻过去。
+    applyTheme(currentPref() === 'dark' ? 'light' : 'dark');
+  });
+
+  if (!systemBound) {
+    systemBound = true;
+    window
+      .matchMedia('(prefers-color-scheme: dark)')
+      .addEventListener('change', () => {
+        // 只有从未显式选择过才继续跟随系统；选过就不该被系统覆盖
+        if (!localStorage.getItem('theme')) applyTheme(systemPref(), false);
+      });
+  }
+}

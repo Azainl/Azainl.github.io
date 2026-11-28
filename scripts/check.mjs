@@ -149,14 +149,10 @@ async function evaluate(cdp, expression) {
   return res.result.value;
 }
 
-const results = [];
-// 失败计数：结尾会换算成退出码，CI / 脚本化验证才能据以拦截。
-// 此前只看输出不看退出码，导致 6 个 FAIL 被静默忽略了很久。
-let failed = 0;
-const check = (name, ok, detail = '') => {
-  if (!ok) failed += 1;
-  results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`);
-};
+// 结果收集与汇总在 checks/report.mjs —— 它只有状态和两个函数，
+// 没有任何浏览器依赖，单独放一处比埋在这 5000 行里好找。
+// 失败计数在那边用对象持有（export let 是只读绑定，外部无法自增）。
+import { check, summarize } from './checks/report.mjs';
 
 await waitForDebugger();
 
@@ -4945,12 +4941,8 @@ await runPage(
   { dark: true },
 );
 
-console.log(results.join('\n'));
-console.log(
-  `\n${failed === 0 ? 'PASS' : 'FAIL'}  ${results.length - failed} passed, ${failed} failed, ${results.length} total`,
-);
 killChromeTree();
 // 用 exitCode 而非 process.exit()：管道下 Node 的 stdout 是异步的，
 // process.exit() 可能在 flush 前截断输出、把断言结果整段吞掉。
 // exitCode 让进程自然退出，同时给出正确的返回值。
-process.exitCode = failed === 0 ? 0 : 1;
+process.exitCode = summarize();
