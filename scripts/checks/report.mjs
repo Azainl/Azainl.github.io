@@ -15,7 +15,9 @@ const state = { failed: 0 };
 /** 记一条断言。ok 为假时计入失败数，结尾据此换算退出码 */
 export function check(name, ok, detail = '') {
   if (!ok) state.failed += 1;
-  results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`);
+  results.push(
+    `${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`,
+  );
 }
 
 /** 已失败条数（汇总与调试用） */
@@ -27,6 +29,8 @@ export function failedCount() {
 export function summarize() {
   console.log(results.join('\n'));
   const passed = results.length - state.failed;
-  console.log(`\n${state.failed === 0 ? 'PASS' : 'FAIL'}  ${passed} passed, ${state.failed} failed, ${results.length} total`);
+  console.log(
+    `\n${state.failed === 0 ? 'PASS' : 'FAIL'}  ${passed} passed, ${state.failed} failed, ${results.length} total`,
+  );
   return state.failed === 0 ? 0 : 1;
 }

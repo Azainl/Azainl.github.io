@@ -4,6 +4,7 @@ import { formatDateShort } from '../utils/formatDate';
 import { vtName } from '../utils/vtName';
 import { tagSlug } from '../data/tags';
 import { url } from '../utils/url';
+import { PER_PAGE } from '../consts';
 
 interface Props {
   posts: CollectionEntry<'posts'>[];
@@ -22,7 +23,14 @@ interface Props {
    */
   yearLevel?: 2 | 3;
 }
-const { posts, page, perPage = 4, featured = [], riseBase = 0, yearLevel = 2 } = Astro.props;
+const {
+  posts,
+  page,
+  perPage = PER_PAGE,
+  featured = [],
+  riseBase = 0,
+  yearLevel = 2,
+} = Astro.props;
 
 // 动态标签：Astro 里用大写变量名承载标签名字符串即可
 const YearTag = `h${yearLevel}`;

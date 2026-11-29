@@ -37,9 +37,15 @@ jobs:
 
       - run: npm ci
 
+      - name: 内容数据校验
+        run: npm run check:content
+
       # .astro/ 不进版本库，克隆后必须先同步内容集合类型，否则类型检查找不到 astro:content
       - name: 同步内容集合类型
         run: npm run sync
+
+      - name: 代码规范
+        run: npm run check:style
 
       - name: 类型检查
         run: npm run typecheck

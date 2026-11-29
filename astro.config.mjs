@@ -5,6 +5,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { satteri } from '@astrojs/markdown-satteri';
 import markdownImageSizes from './plugins/markdown-image-sizes.mjs';
 import { isReleased } from './src/utils/release.ts';
+import { SERIES } from './src/data/series.ts';
+import { TAGS } from './src/data/tags.ts';
 import { TOPICS } from './src/data/topics.ts';
 
 /**
@@ -57,31 +59,13 @@ function readPosts() {
   return posts;
 }
 
-/** 标签名 → slug 映射（与 src/data/tags.ts 保持同源；这里只做正则提取，不 import .ts） */
-function readTagSlugs() {
-  const src = readFileSync(new URL('./src/data/tags.ts', import.meta.url), 'utf8');
-  const map = new Map();
-  for (const m of src.matchAll(/\{\s*name:\s*'([^']+)',\s*slug:\s*'([^']+)'/g)) {
-    map.set(m[2], m[1]); // slug -> 展示名
-  }
-  return map;
-}
-
-/** 系列名 → slug 映射（与 src/data/series.ts 同源；同样只做正则提取） */
-function readSeriesSlugs() {
-  const src = readFileSync(new URL('./src/data/series.ts', import.meta.url), 'utf8');
-  const map = new Map();
-  for (const m of src.matchAll(/\{\s*name:\s*'([^']+)',\s*slug:\s*'([^']+)'/g)) {
-    map.set(m[2], m[1]); // slug -> 展示名
-  }
-  return map;
-}
-
 // 配置加载期只取一次「现在」，保证本次构建内所有文章的放行判断使用同一时刻
 const BUILD_TIME = new Date();
 const POSTS = readPosts();
-const TAG_SLUGS = readTagSlugs();
-const SERIES_SLUGS = readSeriesSlugs();
+// 数据模块是纯数据，配置期直接 import。不要退回用正则解析源码：
+// 那种写法依赖属性排版，格式化后可能在构建期静默失配。
+const TAG_SLUGS = new Map(TAGS.map(({ slug, name }) => [slug, name]));
+const SERIES_SLUGS = new Map(SERIES.map(({ slug, name }) => [slug, name]));
 const NEWEST = POSTS.reduce((acc, p) => (p.date > acc ? p.date : acc), '');
 
 /** 某标签下最新一篇的日期 */
@@ -161,6 +145,7 @@ export default defineConfig({
         else if (
           path === '/' ||
           path === '/tags/' ||
+          path === '/series/' ||
           path === '/topics/' ||
           path === '/archive/' ||
           path === '/subscribe/' ||

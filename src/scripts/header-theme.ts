@@ -4,8 +4,8 @@
  * 从 Header.astro 的 script 抽出（规则内容未改，仅去掉两格缩进）。
  * 抽出理由：Header 632 行、脚本占 542 行，主题与搜索两块互不相干却挤在一起。
  *
- * 当前该是什么主题的判断不在本文件 —— 见 theme-pref.ts，它同时被
- * BaseLayout 的首屏内联脚本以同一规则实现（那边不能 import，必须同步执行防 FOUC）。
+ * 当前该是什么主题的判断不在本文件 —— 见 theme-pref.ts。BaseLayout 为防 FOUC
+ * 保留了一份同步内联实现，修改规则时必须两处同步。
  */
 import { resolvePref, type ThemePref } from './theme-pref';
 const THEME_LABELS: Record<ThemePref, string> = {
@@ -21,8 +21,7 @@ function systemPref(): ThemePref {
 }
 
 /**
- * 当前生效的主题。判断逻辑在 theme-pref.ts，与 BaseLayout 的首屏脚本同源
- * （那边内联的是同一个函数，见 BaseLayout 里的说明）。
+ * 当前生效的主题。判断逻辑在 theme-pref.ts，与 BaseLayout 首屏脚本遵循同一规则。
  */
 function currentPref(): ThemePref {
   return resolvePref(localStorage.getItem('theme'), systemPref() === 'dark');

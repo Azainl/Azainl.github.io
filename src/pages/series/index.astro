@@ -1,0 +1,83 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../consts';
+import { Icon } from 'astro-icon/components';
+import { seriesDescription, seriesSlug } from '../../data/series';
+import { tagSlug } from '../../data/tags';
+import { breadcrumbList, safeJsonLd, seriesIndexPage } from '../../utils/jsonld';
+import { getPublishedPosts } from '../../utils/posts';
+import { getUsedSeries } from '../../utils/series';
+import { url } from '../../utils/url';
+
+const posts = await getPublishedPosts();
+const series = [...getUsedSeries(posts).entries()].map(([name, list]) => ({
+  name,
+  slug: seriesSlug(name),
+  description: seriesDescription(name),
+  posts: list,
+  tags: [...new Set(list.flatMap((post) => post.data.tags))],
+}));
+const description = '几条有明确先后顺序的阅读线，按作者编排的次序阅读，而不是按发布日期。';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    seriesIndexPage({
+      name: `系列 · ${SITE.name}`,
+      description,
+      path: '/series/',
+      series: series.map((item) => ({
+        name: item.name,
+        slug: item.slug,
+        count: item.posts.length,
+        tagCount: item.tags.length,
+      })),
+      site: Astro.site,
+    }),
+    breadcrumbList([{ path: '/', name: '首页' }, { name: '全部系列' }], Astro.site),
+  ],
+};
+---
+
+<BaseLayout title={`系列 · ${SITE.name}`} description={description}>
+  <script type="application/ld+json" is:inline set:html={safeJsonLd(jsonLd)} slot="ld" />
+  <div class="page-head reveal">
+    <button
+      class="post-back"
+      id="back-button"
+      type="button"
+      aria-label="返回上一页"
+    >
+      <Icon name="arrow-left" size={15} />
+      <span>返回</span>
+    </button>
+    <p class="post-meta">系列</p>
+    <h1>系列</h1>
+    <p>{description}</p>
+  </div>
+
+  <section class="archive reveal" style="padding-top: 0; --reveal-delay: 80ms">
+    <ul class="post-list">
+      {
+        series.map((item) => (
+          <li class="post-row">
+            <a href={url(`/series/${item.slug}/`)}>
+              <span class="post-count">{item.posts.length} 篇</span>
+              <div>
+                <h2 class="post-row-title">{item.name}</h2>
+                <p>{item.description}</p>
+              </div>
+            </a>
+            <ul class="tag-list">
+              {item.tags.map((tag) => (
+                <li>
+                  <a class="tag" href={url(`/tags/${tagSlug(tag)}/`)}>#{tag}</a>
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</BaseLayout>

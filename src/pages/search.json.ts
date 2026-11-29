@@ -40,9 +40,11 @@ const CONTENT_LIMIT = 500;
  * 按此推算 80 篇约 raw 125 KB / gzip 55 KB、100 篇约 raw 156 KB / gzip 69 KB，
  * 到那时值得换成 Pagefind（分片按需加载 + 中文分词）。
  *
+ * 到达 60 篇先做 Pagefind 评估，到达 80 篇必须做出迁移决定。
  * 这里只报警、不阻断构建：阈值到了就该有人做决定，但不该让发布挂掉。
  * 迁移步骤见 docs/操作文档.md 第 6.4 节。
  */
+const PAGEFIND_REVIEW_THRESHOLD = 60;
 const PAGEFIND_THRESHOLD = 80;
 
 export async function GET() {
@@ -63,12 +65,14 @@ export async function GET() {
   // 中文各占 1 个码元但 UTF-8 编成 3 字节，实测会低报 2.4 倍（24 KB vs 59 KB）。
   const bytes = Buffer.byteLength(JSON.stringify(items), 'utf8');
 
-  if (items.length >= PAGEFIND_THRESHOLD) {
+  if (items.length >= PAGEFIND_REVIEW_THRESHOLD) {
     const kb = Math.round(bytes / 1024);
+    const action =
+      items.length >= PAGEFIND_THRESHOLD ? '必须迁移到 Pagefind' : '应开始评估 Pagefind';
     console.warn(
       `[search] 文章数已达 ${items.length} 篇，search.json 约 ${kb} KB（raw；` +
         `gzip 通常只有 raw 的 45%，约 ${Math.round(bytes * 0.45 / 1024)} KB）。` +
-        `该考虑迁移到 Pagefind 了（分片索引 + 中文分词），步骤见 docs/操作文档.md 6.4。`,
+        `${action}（分片索引 + 中文分词），步骤见 docs/操作文档.md 6.4。`,
     );
   }
 

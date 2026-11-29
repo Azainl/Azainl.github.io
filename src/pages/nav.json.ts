@@ -41,6 +41,7 @@ export const GET: APIRoute = async () => {
     { label: '首页', href: url('/'), hint: '全部文章，按时间倒序' },
     { label: '归档', href: url('/archive/'), hint: `按年份排列的 ${posts.length} 篇文章` },
     { label: '标签', href: url('/tags/'), hint: '按主题浏览' },
+    { label: '系列', href: url('/series/'), hint: '按阅读顺序浏览' },
     { label: '关于', href: url('/about/'), hint: '这个站点与作者' },
     { label: '订阅', href: url('/subscribe/'), hint: 'RSS / JSON Feed / 按标签订阅' },
     { label: '搜索', href: url('/search/'), hint: '在全部正文里找' },

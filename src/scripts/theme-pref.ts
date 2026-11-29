@@ -1,16 +1,9 @@
 /**
- * 主题偏好的唯一判断口径。
+ * 主题偏好的纯判断规则。
  *
- * 同一套逻辑原本写在两个地方：
- *   1. BaseLayout.astro 的 is:inline 脚本（首屏同步执行，防 FOUC）
- *   2. Header.astro 的 systemPref() / currentPref()（按钮交互）
- * 靠一行注释「这段必须与 Header.astro 保持一致」维持 —— 改一处忘另一处
- * 就会变成「首屏闪一下、按钮说反了」，而且只在特定 localStorage 状态下复现。
- *
- * 现在两边都从这里取。注意 BaseLayout 那段**必须同步执行**，不能直接
- * import 本模块（ES 模块是异步的），所以它把本函数的源码内联进 <script>：
- * 见 BaseLayout 里 describePref() 的用法。改这个函数时，那段内联脚本
- * 也会跟着变 —— 这正是把两份合成一份的意义。
+ * BaseLayout 的首屏脚本必须同步执行，不能 import ES 模块，因此保留了
+ * 一份极小的内联实现；页头交互则直接调用这里的函数。两边的规则必须一致，
+ * 修改 resolvePref() 时同步修改 BaseLayout，并运行主题单元测试与浏览器回归。
  */
 export type ThemePref = 'light' | 'dark';
 

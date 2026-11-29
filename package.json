@@ -8,8 +8,10 @@
     "build": "astro build",
     "preview": "astro preview",
     "sync": "astro sync",
+    "check:content": "node --experimental-strip-types scripts/check-content.ts",
+    "check:style": "node scripts/check-style.mjs",
     "typecheck": "tsc --noEmit",
-    "test:unit": "node --experimental-strip-types --test src/utils/release.test.ts",
+    "test:unit": "node --experimental-strip-types --test src/utils/release.test.ts src/scripts/theme-pref.test.ts scripts/checks/external-links.test.mjs",
     "og": "node scripts/generate-og.mjs",
     "check": "node scripts/check.mjs",
     "check:skills": "node scripts/link-skills.mjs --check",
@@ -21,9 +23,9 @@
     "@astrojs/rss": "^4.0.19",
     "@astrojs/sitemap": "^3.7.4",
     "@fontsource-variable/geist": "^5.2.0",
-    "@fontsource-variable/source-serif-4": "^5.2.0",
+    "@fontsource-variable/source-serif-4": "^5.3.1",
     "@phosphor-icons/core": "^2.1.1",
-    "astro": "^7.3.5",
+    "astro": "^7.3.8",
     "astro-icon": "^1.2.0"
   },
   "devDependencies": {

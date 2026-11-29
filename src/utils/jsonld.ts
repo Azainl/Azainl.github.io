@@ -223,3 +223,41 @@ export function topicIndexPage(opts: {
     },
   };
 }
+
+/**
+ * 系列总览页（/series/）。
+ *
+ * 与标签、专题总览一样，本页的主实体不是文章，而是页面上真实渲染的
+ * 系列入口。每个系列用 CreativeWorkSeries 表达，并带上篇数和覆盖标签数。
+ */
+export function seriesIndexPage(opts: {
+  name: string;
+  description: string;
+  path: string;
+  series: { name: string; slug: string; count: number; tagCount: number }[];
+  site: URL | undefined;
+}): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: opts.name,
+    description: opts.description,
+    url: absUrl(opts.path, opts.site),
+    inLanguage: SITE.locale,
+    isPartOf: webSiteRef(opts.site),
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: opts.series.length,
+      itemListElement: opts.series.map((series, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        item: {
+          '@type': 'CreativeWorkSeries',
+          name: series.name,
+          url: absUrl(`/series/${series.slug}/`, opts.site),
+          description: `${series.count} 篇文章，覆盖 ${series.tagCount} 个标签`,
+        },
+      })),
+    },
+  };
+}

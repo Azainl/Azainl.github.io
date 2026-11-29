@@ -1,0 +1,172 @@
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { basename, dirname, extname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { SERIES } from '../src/data/series.ts';
+import { TAGS } from '../src/data/tags.ts';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const POSTS_DIR = resolve(ROOT, 'src/content/posts');
+const PUBLIC_DIR = resolve(ROOT, 'public');
+const MIN_DESCRIPTION = 20;
+const MAX_DESCRIPTION = 120;
+const tagNames = new Set(TAGS.map((tag) => tag.name));
+const seriesNames = new Set(SERIES.map((series) => series.name));
+
+interface ParsedPost {
+  file: string;
+  id: string;
+  frontmatter: string;
+  body: string;
+}
+
+interface ContentIssue {
+  file: string;
+  message: string;
+}
+
+function parsePost(file: string): ParsedPost {
+  const text = readFileSync(file, 'utf8');
+  const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(text);
+  if (!match) {
+    throw new Error('缺少合法的 YAML frontmatter');
+  }
+
+  const filename = basename(file);
+  return {
+    file: filename,
+    id: filename.slice(0, -extname(filename).length),
+    frontmatter: match[1],
+    body: match[2],
+  };
+}
+
+function field(frontmatter: string, key: string): string | undefined {
+  return new RegExp(`^${key}:\\s*(.*?)\\s*$`, 'm').exec(frontmatter)?.[1];
+}
+
+function quotedField(frontmatter: string, key: string): string | undefined {
+  const raw = field(frontmatter, key);
+  if (raw === undefined) return undefined;
+  if (!raw.startsWith('"')) return raw;
+
+  try {
+    return JSON.parse(raw);
+  } catch {
+    throw new Error(`${key} 使用了无法解析的引号字符串`);
+  }
+}
+
+function tagsOf(frontmatter: string): string[] {
+  const raw = field(frontmatter, 'tags');
+  if (!raw) return [];
+
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.every((tag) => typeof tag === 'string')
+      ? parsed
+      : [];
+  } catch {
+    throw new Error('tags 必须是 JSON 风格的单行数组');
+  }
+}
+
+function withoutFences(markdown: string): string {
+  return markdown.replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1\s*$/gm, '');
+}
+
+function pushIssue(issues: ContentIssue[], file: string, message: string): void {
+  issues.push({ file, message });
+}
+
+function checkImages(post: ParsedPost, issues: ContentIssue[]): number {
+  const body = withoutFences(post.body);
+  const lines = body.split(/\r?\n/);
+  let count = 0;
+
+  lines.forEach((line, index) => {
+    const image = /^!\[([^\]]*)\]\(([^)]+)\)\s*$/.exec(line);
+    if (!image) return;
+    count += 1;
+
+    const [, alt, source] = image;
+    if (!alt.trim()) {
+      pushIssue(issues, post.file, `第 ${index + 1} 行图片缺少 alt`);
+    }
+    if (/\.(?:avif|gif|jpe?g|png|webp)$/i.test(alt)) {
+      pushIssue(issues, post.file, `第 ${index + 1} 行 alt 不能只是文件名`);
+    }
+
+    if (!/^https?:/i.test(source)) {
+      const imagePath = resolve(POSTS_DIR, source);
+      if (!existsSync(imagePath) || !statSync(imagePath).isFile()) {
+        pushIssue(issues, post.file, `图片不存在：${source}`);
+      }
+    }
+
+    const credit = lines.slice(index + 1, index + 4).some((next) => /^\*题图来自 .+\*$/.test(next.trim()));
+    if (!credit) {
+      pushIssue(issues, post.file, `第 ${index + 1} 行图片缺少紧随其后的题图署名行`);
+    }
+  });
+
+  return count;
+}
+
+const issues: ContentIssue[] = [];
+const files = readdirSync(POSTS_DIR)
+  .filter((name) => name.endsWith('.md'))
+  .sort();
+let imageCount = 0;
+
+for (const name of files) {
+  let post: ParsedPost;
+  try {
+    post = parsePost(resolve(POSTS_DIR, name));
+  } catch (error) {
+    pushIssue(issues, name, error instanceof Error ? error.message : String(error));
+    continue;
+  }
+
+  try {
+    const description = quotedField(post.frontmatter, 'description') ?? '';
+    if (description.length < MIN_DESCRIPTION || description.length > MAX_DESCRIPTION) {
+      pushIssue(
+        issues,
+        post.file,
+        `description 长度 ${description.length}，应为 ${MIN_DESCRIPTION}–${MAX_DESCRIPTION} 字`,
+      );
+    }
+
+    const tags = tagsOf(post.frontmatter);
+    for (const tag of tags) {
+      if (!tagNames.has(tag)) {
+        pushIssue(issues, post.file, `未登记标签「${tag}」，请先添加到 src/data/tags.ts`);
+      }
+    }
+
+    const series = quotedField(post.frontmatter, 'series');
+    if (series && !seriesNames.has(series)) {
+      pushIssue(issues, post.file, `未登记系列「${series}」，请先添加到 src/data/series.ts`);
+    }
+
+    const draft = field(post.frontmatter, 'draft')?.toLowerCase() === 'true';
+    if (!draft) {
+      const ogPath = resolve(PUBLIC_DIR, 'og', `${post.id}.png`);
+      if (!existsSync(ogPath)) {
+        pushIssue(issues, post.file, `缺少 OG 图 public/og/${post.id}.png，请运行 npm run og`);
+      }
+    }
+
+    imageCount += checkImages(post, issues);
+  } catch (error) {
+    pushIssue(issues, post.file, error instanceof Error ? error.message : String(error));
+  }
+}
+
+if (issues.length > 0) {
+  console.error(issues.map((issue) => `${issue.file}: ${issue.message}`).join('\n'));
+  console.error(`\nFAIL  ${issues.length} 个内容问题（${files.length} 篇文章）`);
+  process.exitCode = 1;
+} else {
+  console.log(`PASS  内容校验（${files.length} 篇文章 / ${imageCount} 张正文图）`);
+}
