@@ -718,6 +718,38 @@ export async function runContentChecks({
         ' 数据=' +
         topics.length,
     );
+
+    // ⑥ 系列入口：/series/ 总览页做好之后，首页也要能走进去。
+    //    此前它只存在于命令面板，首页与页脚都没有入口 —— 页面做好了却没人点得到。
+    //    期望值从 /series/ 自己的链接反推，不硬编码系列数（加系列不该让断言假红）。
+    const seriesIndexHtml = await (await fetch(BASE + '/series/')).text();
+    const seriesSlugs = [
+      ...new Set(
+        [...seriesIndexHtml.matchAll(/href="\/series\/([^/"]+)\//g)].map(
+          (m) => m[1],
+        ),
+      ),
+    ];
+    const homeSeriesNav =
+      (/<nav class="home-block home-series"[\s\S]*?<\/nav>/.exec(homeHtml) || [
+        '',
+      ])[0];
+    const homeSeriesLinks = [
+      ...homeSeriesNav.matchAll(/href="(\/series\/[^"]*)"/g),
+    ].map((m) => m[1]);
+    check(
+      '首页有系列入口且与 /series/ 数据一致',
+      seriesSlugs.length > 0 &&
+        homeSeriesLinks.filter((h) => h !== '/series/').length ===
+          seriesSlugs.length &&
+        seriesSlugs.every((s) => homeSeriesLinks.includes('/series/' + s + '/')),
+      `首页=${homeSeriesLinks.filter((h) => h !== '/series/').length} 总览=${seriesSlugs.length} 链接=${homeSeriesLinks.join(',')}`,
+    );
+    check(
+      '首页系列区块链到总览页',
+      homeSeriesLinks.includes('/series/'),
+      homeSeriesLinks.includes('/series/') ? '有' : '缺失',
+    );
   }
 
   // ---- T-29 启用 updated：修订时间要贯穿四个出口（2026-10-19）----

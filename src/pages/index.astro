@@ -8,6 +8,8 @@ import { tagSlug, usedTagGroups } from '../data/tags';
 import { formatDate } from '../utils/formatDate';
 import { collectionPage, safeJsonLd } from '../utils/jsonld';
 import { resolveTopics } from '../utils/topics';
+import { getUsedSeries } from '../utils/series';
+import { seriesSlug } from '../data/series';
 
 const posts = await getPublishedPosts();
 
@@ -33,6 +35,15 @@ const groups = usedTagGroups(usedTags);
 // 专题入口：标签是「这类文章归在一起」，专题是「这几篇按这个顺序读」。
 // 两者并排出现时必须有一句话把差别说出来，否则读者会当成同一份导航点两次。
 const topics = resolveTopics(posts).filter((topic) => topic.posts.length > 0);
+
+// 系列入口：专题是「我编排的一条线」，系列是「文章自己声明的先后顺序」。
+// 两者都是有序阅读，但归属方不同 —— 首页并排给出，让读者按自己的需要选。
+// /series/ 总览页此前没有任何首页入口，只能从命令面板翻到。
+const series = [...getUsedSeries(posts).entries()].map(([name, list]) => ({
+  name,
+  slug: seriesSlug(name),
+  count: list.length,
+}));
 
 const base = url('/');
 
@@ -159,6 +170,30 @@ const jsonLd = {
         </ul>
         <p class="trails-all reveal">
           <a href={url('/topics/')}>全部 {topics.length} 条线索</a>
+        </p>
+      </nav>
+    )
+  }
+
+  {
+    series.length > 0 && (
+      <nav class="home-block home-series" aria-labelledby="series-heading">
+        <h2 class="home-block-title reveal" id="series-heading">系列</h2>
+        <p class="home-block-note reveal">
+          与专题同是有序阅读，区别在归属：专题由我编排，系列是文章自己排的次序。
+        </p>
+        <ul class="trail-list reveal">
+          {series.map((s) => (
+            <li>
+              <a href={url(`/series/${s.slug}/`)}>
+                <span class="trail-name">{s.name}</span>
+                <span class="trail-count">{s.count} 篇</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <p class="trails-all reveal">
+          <a href={url('/series/')}>全部 {series.length} 个系列</a>
         </p>
       </nav>
     )
