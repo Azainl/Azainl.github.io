@@ -730,8 +730,10 @@ export async function runContentChecks({
         ),
       ),
     ];
+    // 专题与系列合并进了同一个「按顺序读」区块（home-trails），
+    // 所以这里从那个区块里取系列链接，而不是找独立的 home-series。
     const homeSeriesNav =
-      (/<nav class="home-block home-series"[\s\S]*?<\/nav>/.exec(homeHtml) || [
+      (/<nav class="home-block home-trails"[\s\S]*?<\/nav>/.exec(homeHtml) || [
         '',
       ])[0];
     const homeSeriesLinks = [

@@ -50,11 +50,15 @@
   gap: var(--space-2);
   margin: 0 0 var(--space-4);
   /* 系列条也是一块可点的区域，跟着全站软化的语言走：
-     极轻暖底 + 软拐角 + 左缘一根圆头竖线（不是硬直角方块）。 */
+     极轻暖底 + 软拐角 + 左缘一根圆头竖线（不是硬直角方块）。
+
+     ⚠️ 竖线用 border-left 会在圆角处冒出直角尖 —— 容器是圆的、边是方的，
+     放大后能看到线头戳出弧线外。改用内阴影画线：它会跟着 border-radius 走。
+     inset 的 x 偏移让线贴在左缘，负 spread 把它收成 2px 宽。 */
   padding: 0.4rem 0.8rem;
   background: color-mix(in srgb, var(--bg-soft) 60%, transparent);
   border-radius: var(--radius);
-  border-left: 2px solid var(--accent);
+  box-shadow: inset 2px 0 0 var(--accent);
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   color: var(--ink-3);
@@ -312,11 +316,14 @@
 .post-series-nav {
   margin-bottom: var(--space-6);
   padding: var(--space-4) 1.15rem;
+  /* 左侧 accent 竖线与圆角的关系：border-left + border-radius 时，
+     浏览器会让左边框跟着弧线弯，这是对的；但 1px 的 --line 与 2px 的
+     accent 在拐角处粗细不一致，会露出一小段「台阶」。
+     改用 inset 阴影画竖线，它天然贴在圆角内侧，与 1px 边框不打架。 */
   border: 1px solid var(--line);
-  border-left: 2px solid var(--accent);
   border-radius: var(--radius-lg);
+  box-shadow: inset 2px 0 0 var(--accent), var(--shadow-card);
   background: var(--surface);
-  box-shadow: var(--shadow-card);
 }
 .post-series-nav-title {
   display: flex;

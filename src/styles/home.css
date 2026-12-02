@@ -250,15 +250,27 @@
   background: var(--bg-soft);
 }
 
-/* 第一列除了日期，还可以是别的东西：专题索引页放篇数、专题详情页放阅读序号。
-   三者共用同一套度量，改 6.5rem 栅格时不会漏掉其中任何一个。 */
-.post-row time,
-.post-row .post-count,
-.post-row .post-index {
+/* 第一列除了日期，还可以是别的东西：专题/系列总览页放「N 篇」。
+   共用同一套度量，改 6.5rem 栅格时不会漏掉其中任何一个。
+
+   ⚠️ 这里**不能**整段用 --font-mono：它的字体栈全是西文等宽
+   （ui-monospace / SF Mono / Cascadia Code / Consolas），没有一个含中文字形。
+   「4 篇」的「篇」会回退到系统默认字体，与前面的数字字面不一致，
+   在小字号下看起来像缺字。日期是纯数字，用等宽才对（tabular-nums 防参差）；
+   含中文的那两处改回正文字体，只让数字保持等宽。 */
+.post-row time {
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   /* 等宽数字：一列日期左对齐时数字不会参差 */
   font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+  padding-top: 0.3rem;
+  transition: color 0.15s ease;
+}
+
+.post-row .post-count,
+.post-row .post-index {
+  font-size: var(--text-sm);
   color: var(--ink-3);
   padding-top: 0.3rem;
   transition: color 0.15s ease;

@@ -152,11 +152,16 @@ const jsonLd = {
   }
 
   {
-    topics.length > 0 && (
+    // 专题与系列都是「有先后顺序的阅读线」，只是归属方不同（专题由我编排，
+    // 系列由文章自己声明）。此前分成两个结构完全相同的区块，导致页面尾部
+    // 连着三块同构内容（按主题 / 专题 / 系列），读起来可预测。
+    // 合并成一块、用一行小字标出来源，既省下约 200px 高度，也让读者一眼
+    // 看到「这里一共有 7 条线」而不是分两次数。
+    (topics.length > 0 || series.length > 0) && (
       <nav class="home-block home-trails" aria-labelledby="trails-heading">
-        <h2 class="home-block-title reveal" id="trails-heading">专题</h2>
+        <h2 class="home-block-title reveal" id="trails-heading">按顺序读</h2>
         <p class="home-block-note reveal">
-          上面按主题分组，这里按顺序读：几条人工排过的线，每条跨好几个标签。
+          专题由我编排，系列由文章自己声明先后 —— 两种都是有序的读法。
         </p>
         <ul class="trail-list reveal">
           {topics.map((topic) => (
@@ -167,22 +172,6 @@ const jsonLd = {
               </a>
             </li>
           ))}
-        </ul>
-        <p class="trails-all reveal">
-          <a href={url('/topics/')}>全部 {topics.length} 条线索</a>
-        </p>
-      </nav>
-    )
-  }
-
-  {
-    series.length > 0 && (
-      <nav class="home-block home-series" aria-labelledby="series-heading">
-        <h2 class="home-block-title reveal" id="series-heading">系列</h2>
-        <p class="home-block-note reveal">
-          与专题同是有序阅读，区别在归属：专题由我编排，系列是文章自己排的次序。
-        </p>
-        <ul class="trail-list reveal">
           {series.map((s) => (
             <li>
               <a href={url(`/series/${s.slug}/`)}>
@@ -193,7 +182,9 @@ const jsonLd = {
           ))}
         </ul>
         <p class="trails-all reveal">
-          <a href={url('/series/')}>全部 {series.length} 个系列</a>
+          <a href={url('/topics/')}>全部专题</a>
+          <span aria-hidden="true"> · </span>
+          <a href={url('/series/')}>全部系列</a>
         </p>
       </nav>
     )
