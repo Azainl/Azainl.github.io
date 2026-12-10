@@ -12,7 +12,7 @@
  * 指回工作区的技能目录；DSH 会发现 blog/.agents/skills，行为与工作区一致。
  *
  * ⚠️ junction 必须留在版本控制之外（见 .gitignore）：git 会**跟随** junction
- * 把 15 个技能的全部文件复制进仓库。用 --check 可随时验证两侧状态。
+ * 把技能目录的全部文件复制进仓库。用 --check 可随时验证两侧状态。
  *
  * 用法：
  *   node scripts/link-skills.mjs          创建/修复链接并校验
@@ -102,7 +102,8 @@ if (!isRealLink) problems.push('blog/.agents/skills 不是链接（可能是被�
 console.log('  两侧技能一致 = ' + (onlyInSource.length === 0 && linkedSkills.length === sourceSkills.length));
 
 if (problems.length === 0) {
-  console.log('PASS  在 blog/ 下开会话时，15 个技能均可被发现');
+  // 数字从 sourceSkills 取，不写死：技能增减时提示不该说谎。
+  console.log('PASS  在 blog/ 下开会话时，' + sourceSkills.length + ' 个技能均可被发现');
   process.exitCode = 0;
 } else {
   for (const p of problems) console.log('  ! ' + p);

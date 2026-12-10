@@ -29,6 +29,7 @@
     "astro-icon": "^1.2.0"
   },
   "devDependencies": {
+    "sharp": "^0.35.5",
     "typescript": "^7.0.2"
   },
   "engines": {
