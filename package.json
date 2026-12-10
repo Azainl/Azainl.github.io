@@ -20,8 +20,8 @@
     "postinstall": "node scripts/link-skills.mjs"
   },
   "dependencies": {
-    "@astrojs/rss": "^4.0.19",
-    "@astrojs/sitemap": "^3.7.4",
+    "@astrojs/rss": "^4.0.20",
+    "@astrojs/sitemap": "^3.7.7",
     "@fontsource-variable/geist": "^5.2.0",
     "@fontsource-variable/source-serif-4": "^5.3.1",
     "@phosphor-icons/core": "^2.1.1",
