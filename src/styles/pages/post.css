@@ -25,6 +25,36 @@
   border-bottom: 1px solid var(--rule);
 }
 
+.post-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.post-topline .post-back {
+  margin-bottom: 0;
+}
+
+.post-imprint {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-3);
+  font-family: var(--font-serif);
+  font-size: var(--text-ui);
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  user-select: none;
+}
+
+.post-imprint-mark {
+  width: 1.75rem;
+  height: 1.75rem;
+  color: var(--ink);
+}
+
 .post-meta {
   font-family: var(--font-mono);
   font-size: var(--text-sm);
@@ -34,6 +64,13 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+.post-meta::before {
+  content: "FIELD NOTE";
+  color: var(--accent);
+  font-weight: 500;
+  letter-spacing: 0.12em;
 }
 
 .post-meta .dot {
@@ -81,7 +118,7 @@
 .post-title {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: var(--text-h1);
+  font-size: clamp(2.25rem, 4.5vw, var(--text-h1));
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.015em;

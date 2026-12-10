@@ -1,0 +1,28 @@
+---
+interface Props {
+  class?: string;
+}
+
+const { class: className = '' } = Astro.props;
+---
+
+{/* 山月徽记：轨道、月与山脊。纯 SVG，不引入图片请求。 */}
+<svg
+  class={className}
+  viewBox="0 0 160 160"
+  fill="none"
+  xmlns="http://www.w3.org/2000/svg"
+  aria-hidden="true"
+  focusable="false"
+>
+  <circle cx="80" cy="80" r="69" stroke="var(--line-strong)" stroke-width="1.5" />
+  <circle class="moon-mark-sun" cx="108" cy="47" r="17" fill="var(--accent)" />
+  <path
+    d="M24 112L55 78L77 99L105 61L138 112"
+    stroke="currentColor"
+    stroke-width="3"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path d="M28 121H134" stroke="var(--line-strong)" stroke-width="1.5" stroke-linecap="round" />
+</svg>

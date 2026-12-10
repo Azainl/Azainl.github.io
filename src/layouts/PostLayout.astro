@@ -1,5 +1,6 @@
 ---
 import BaseLayout from './BaseLayout.astro';
+import MoonMark from '../components/MoonMark.astro';
 import type { CollectionEntry } from 'astro:content';
 import { Icon } from 'astro-icon/components';
 import { SITE } from '../consts';
@@ -111,15 +112,21 @@ const jsonLd = {
   <script type="application/ld+json" is:inline set:html={safeJsonLd(jsonLd)} slot="ld" />
   <article class="post">
     <header class="post-header reveal">
-      <button
-        class="post-back"
-        id="back-button"
-        type="button"
-        aria-label="返回上一页"
-      >
-        <Icon name="arrow-left" size={15} />
-        <span>返回</span>
-      </button>
+      <div class="post-topline">
+        <button
+          class="post-back"
+          id="back-button"
+          type="button"
+          aria-label="返回上一页"
+        >
+          <Icon name="arrow-left" size={15} />
+          <span>返回</span>
+        </button>
+        <span class="post-imprint" aria-hidden="true">
+          <MoonMark class="post-imprint-mark" />
+          山月
+        </span>
+      </div>
       <p class="post-meta">
         <time datetime={post.data.date.toISOString()}>
           {formatDate(post.data.date)}

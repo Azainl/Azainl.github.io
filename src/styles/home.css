@@ -16,10 +16,27 @@
 .masthead {
   max-width: var(--container-wide);
   margin: 0 auto;
-  /* 报头下方留一条细线：报刊名版线（nameplate rule）的收敛写法。
-     它是本页唯一的横向装饰，用来把「刊头」与「要目」分开。 */
-  padding: var(--space-16) var(--gutter) var(--space-6);
+  /* 名版由文字与山月徽记构成；细线只负责把刊头与要目分开。 */
+  padding: var(--space-16) var(--gutter) var(--space-8);
   border-bottom: 1px solid var(--rule);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 9rem;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.masthead-copy {
+  min-width: 0;
+}
+
+.masthead-kicker {
+  margin: 0 0 var(--space-4);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.12em;
 }
 
 .masthead h1 {
@@ -32,7 +49,11 @@
   text-wrap: balance;
 }
 
-.masthead p {
+.masthead-tail {
+  color: var(--accent);
+}
+
+.masthead-intro {
   margin: var(--space-4) 0 0;
   max-width: var(--measure);
   color: var(--ink-2);
@@ -40,6 +61,38 @@
   font-size: var(--text-md);
   line-height: 1.7;
   text-wrap: pretty;
+}
+
+.masthead-emblem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--ink-2);
+  user-select: none;
+}
+
+.masthead-moon {
+  display: block;
+  width: 9rem;
+  height: 9rem;
+}
+
+.masthead-chinese {
+  margin-top: var(--space-2);
+  font-family: var(--font-serif);
+  font-size: var(--text-h3);
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  line-height: 1;
+}
+
+.masthead-english {
+  margin-top: var(--space-2);
+  color: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
 }
 
 /* 只做宽度约束。内边距下放到标题与导航：.archive 自带 1.25rem 内边距，
@@ -123,6 +176,7 @@
 
 .trail-list {
   list-style: none;
+  counter-reset: trail;
   margin: 0;
   padding: 0 var(--gutter);
   display: grid;
@@ -130,10 +184,13 @@
   gap: var(--space-2) var(--space-8);
 }
 
+.trail-list li {
+  counter-increment: trail;
+}
+
 .trail-list a {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-2) 0.75rem;
   margin: 0 -0.75rem;
@@ -143,11 +200,21 @@
   transition: color 0.15s ease, background-color 0.15s ease;
 }
 
+.trail-list a::before {
+  content: counter(trail, decimal-leading-zero);
+  flex: none;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+}
+
 .trail-list a:hover {
   background: var(--bg-soft);
 }
 
 .trail-name {
+  flex: 1;
   font-family: var(--font-serif);
   font-size: var(--text-ui);
 }
@@ -185,6 +252,40 @@
 }
 
 @media (max-width: 640px) {
+  .masthead {
+    grid-template-columns: minmax(0, 1fr) 4.5rem;
+    gap: var(--space-2);
+    padding-top: var(--space-12);
+  }
+
+  .masthead-kicker {
+    margin-bottom: var(--space-3);
+    letter-spacing: 0.09em;
+  }
+
+  .masthead-tail {
+    display: block;
+  }
+
+  .masthead-emblem {
+    align-self: start;
+  }
+
+  .masthead-moon {
+    width: 4.5rem;
+    height: 4.5rem;
+  }
+
+  .masthead-chinese {
+    margin-top: var(--space-1);
+    font-size: var(--text-ui);
+    letter-spacing: 0.18em;
+  }
+
+  .masthead-english {
+    display: none;
+  }
+
   .topic-row {
     grid-template-columns: 1fr;
   }
@@ -207,12 +308,22 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  color: var(--ink-3);
-  letter-spacing: 0.08em;
+  font-family: var(--font-serif);
+  font-size: var(--text-h3);
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: 0;
   margin: 0 0 var(--space-4);
+}
+
+/* 编辑目录的卷次语言：VOL. 是小字，年份是衬线正文。 */
+.year-label::before {
+  content: "VOL.";
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: 500;
+  letter-spacing: 0.12em;
 }
 
 .year-label::after {
@@ -237,6 +348,7 @@
 }
 
 .post-row > a {
+  position: relative;
   display: grid;
   grid-template-columns: 6.5rem 1fr;
   gap: var(--space-2) var(--gutter);
@@ -246,8 +358,28 @@
   transition: background-color 0.2s ease;
 }
 
+/* 目录条目的进入提示只在 hover 时浮出，不占用默认版面的视觉重量。 */
+.post-row > a::after {
+  content: "↗";
+  position: absolute;
+  top: var(--space-6);
+  right: var(--space-3);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 1;
+  opacity: 0;
+  transform: translate(-0.25rem, 0.25rem);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
 .post-row > a:hover {
   background: var(--bg-soft);
+}
+
+.post-row > a:hover::after {
+  opacity: 1;
+  transform: none;
 }
 
 /* 第一列除了日期，还可以是别的东西：专题/系列总览页放「N 篇」。

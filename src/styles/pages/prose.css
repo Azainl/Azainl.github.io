@@ -31,6 +31,15 @@
   scroll-margin-top: calc(var(--header-h) + 1.5rem);
 }
 
+/* 章节记号：让正文读起来像一份连续编辑过的刊物，而不是普通博客模板。 */
+.prose h2::before {
+  content: "§";
+  margin-right: 0.35em;
+  color: var(--accent);
+  font-weight: 400;
+  font-size: 0.78em;
+}
+
 .prose h3 {
   font-family: var(--font-serif);
   font-size: var(--text-h3);
