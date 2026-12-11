@@ -56,56 +56,6 @@ export function getUsedSeries(posts: Post[]): Map<string, Post[]> {
   );
 }
 
-/**
- * 系列内的一致性检查。系列是手写 frontmatter 维护的，容易漏、容易重号，
- * 而这些错误**不会让构建失败**——页面照常渲染，只是顺序不对或计数不对，
- * 静默地错下去。这里把问题显式列出来，交给回归断言去卡。
- */
-export interface SeriesIssue {
-  series: string;
-  kind: 'duplicate-order' | 'missing-order' | 'single-member';
-  detail: string;
-}
-
-export function checkSeries(posts: Post[]): SeriesIssue[] {
-  const issues: SeriesIssue[] = [];
-
-  for (const [name, list] of getUsedSeries(posts)) {
-    if (list.length < 2) {
-      issues.push({
-        series: name,
-        kind: 'single-member',
-        detail: `只有 1 篇（${list[0].id}）——系列至少要有 2 篇才有意义`,
-      });
-    }
-
-    const seen = new Map<number, string>();
-    for (const post of list) {
-      const order = post.data.seriesOrder;
-      if (order === undefined) {
-        issues.push({
-          series: name,
-          kind: 'missing-order',
-          detail: post.id,
-        });
-        continue;
-      }
-      const previous = seen.get(order);
-      if (previous) {
-        issues.push({
-          series: name,
-          kind: 'duplicate-order',
-          detail: `第 ${order} 篇被 ${previous} 与 ${post.id} 同时占用`,
-        });
-      } else {
-        seen.set(order, post.id);
-      }
-    }
-  }
-
-  return issues;
-}
-
 /** 当前文章在系列中的位置与前后邻居（系列导航用）。非系列文章返回 null。 */
 export interface SeriesContext {
   name: string;

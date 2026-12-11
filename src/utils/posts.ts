@@ -93,15 +93,3 @@ export function getRelatedPosts(
     .map((entry) => entry.post);
 }
 
-/** 取某篇文章在列表里的前后邻居（列表是倒序的，所以 newer 在 older 前面） */
-export function getNeighbors(
-  posts: Post[],
-  slug: string,
-): { newer: Post | null; older: Post | null } {
-  const i = posts.findIndex((post) => post.id === slug);
-  if (i < 0) return { newer: null, older: null };
-  return {
-    newer: i > 0 ? posts[i - 1] : null,
-    older: i < posts.length - 1 ? posts[i + 1] : null,
-  };
-}

@@ -85,19 +85,3 @@ export const TOPICS: TopicMeta[] = [
   },
 ];
 
-const bySlug = new Map(TOPICS.map((topic) => [topic.slug, topic]));
-
-/** slug → 专题元数据（页面反查用）。未收录返回 undefined，让调用方决定兜底。 */
-export function topicBySlug(slug: string): TopicMeta | undefined {
-  return bySlug.get(slug);
-}
-
-/** slug → 展示名。 */
-export function topicName(slug: string): string {
-  return bySlug.get(slug)?.name ?? slug;
-}
-
-/** slug → 导语。 */
-export function topicDescription(slug: string): string {
-  return bySlug.get(slug)?.description ?? '一个跨标签的阅读合集';
-}

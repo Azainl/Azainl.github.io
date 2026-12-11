@@ -51,10 +51,6 @@ export function tagDescription(tag: string): string {
   return byName.get(tag)?.description ?? '关于该主题的文章';
 }
 
-/** slug → 描述 */
-export function tagDescriptionBySlug(slug: string): string {
-  return bySlug.get(slug)?.description ?? '关于该主题的文章';
-}
 
 /**
  * 「内容领域」：把现有标签在展示层面归成几大类（首页用）。

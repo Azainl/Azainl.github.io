@@ -48,11 +48,6 @@ export function resolveTopics(posts: Post[]): ResolvedTopic[] {
   });
 }
 
-/** 单个专题的解析结果（页面用）。slug 未收录返回 undefined。 */
-export function getTopic(posts: Post[], slug: string): ResolvedTopic | undefined {
-  return resolveTopics(posts).find((topic) => topic.meta.slug === slug);
-}
-
 /**
  * 专题数据的健康检查。
  *

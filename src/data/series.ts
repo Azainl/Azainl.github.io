@@ -57,7 +57,3 @@ export function seriesDescription(name: string): string {
   return byName.get(name)?.description ?? '同一主题下的系列文章';
 }
 
-/** slug → 描述 */
-export function seriesDescriptionBySlug(slug: string): string {
-  return bySlug.get(slug)?.description ?? '同一主题下的系列文章';
-}

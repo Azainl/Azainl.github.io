@@ -117,6 +117,8 @@ const files = readdirSync(POSTS_DIR)
   .filter((name) => name.endsWith('.md'))
   .sort();
 let imageCount = 0;
+/** 系列名 → 成员（file + seriesOrder）。循环里收集，循环后查重复与单篇。 */
+const seriesMembers = new Map<string, { file: string; order: number | null }[]>();
 
 for (const name of files) {
   let post: ParsedPost;
@@ -148,6 +150,19 @@ for (const name of files) {
     if (series && !seriesNames.has(series)) {
       pushIssue(issues, post.file, `未登记系列「${series}」，请先添加到 src/data/series.ts`);
     }
+    // 系列是手写 frontmatter 维护的，漏写 seriesOrder 不会让构建失败——
+    // 页面照常渲染，只是顺序静默变错。这里显式拦下来。
+    if (series) {
+      const order = field(post.frontmatter, 'seriesOrder');
+      if (order === undefined) {
+        pushIssue(issues, post.file, `属于系列「${series}」但没有 seriesOrder`);
+      } else if (!/^\d+$/.test(order)) {
+        pushIssue(issues, post.file, `seriesOrder 必须是整数，实际为「${order}」`);
+      }
+      const entry = seriesMembers.get(series) ?? [];
+      entry.push({ file: post.file, order: order === undefined ? null : Number(order) });
+      seriesMembers.set(series, entry);
+    }
 
     const draft = field(post.frontmatter, 'draft')?.toLowerCase() === 'true';
     if (!draft) {
@@ -160,6 +175,32 @@ for (const name of files) {
     imageCount += checkImages(post, issues);
   } catch (error) {
     pushIssue(issues, post.file, error instanceof Error ? error.message : String(error));
+  }
+}
+
+// 系列整体的一致性：单拎出来查，因为它跨多篇文件。
+for (const [name, members] of seriesMembers) {
+  if (members.length < 2) {
+    pushIssue(issues, members[0].file, `系列「${name}」只有 1 篇，至少 2 篇才有顺序可言`);
+  }
+  const seen = new Map<number, string>();
+  for (const m of members) {
+    if (m.order === null) continue;
+    const prev = seen.get(m.order);
+    if (prev) {
+      pushIssue(issues, m.file, `系列「${name}」的 seriesOrder=${m.order} 与 ${prev} 重复`);
+    } else {
+      seen.set(m.order, m.file);
+    }
+  }
+  // 序号必须从 1 连续到 N，中间断号会让「第 k 篇 / 共 N 篇」显示错位。
+  const orders = [...seen.keys()].sort((a, b) => a - b);
+  if (orders.length > 0 && (orders[0] !== 1 || orders[orders.length - 1] !== orders.length)) {
+    pushIssue(
+      issues,
+      members[0].file,
+      `系列「${name}」的 seriesOrder 应从 1 连续排到 ${orders.length}，实际为 ${orders.join(',')}`,
+    );
   }
 }
 
