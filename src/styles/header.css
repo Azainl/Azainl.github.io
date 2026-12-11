@@ -53,7 +53,9 @@
   white-space: nowrap;
 }
 
-.wordmark span {
+/* 只有「ain」上色。用子选择器而不是后代选择器：.wordmark-text 本身也是
+   span，后代选择器会把整个字标染成朱砂色。 */
+.wordmark-text > span {
   color: var(--accent);
 }
 

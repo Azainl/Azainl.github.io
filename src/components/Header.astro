@@ -24,7 +24,10 @@ const links = [
   <div class="header-inner">
     <a class="wordmark" href={url('/')} aria-label={`${SITE.name} 首页`}>
       <MoonMark class="wordmark-mark" />
-      Az<span>ain</span>
+      {/* 「Az」与「ain」必须包在同一个元素里：.wordmark 是 inline-flex，
+          裸文本节点会被当成独立 flex 项，gap: 8px 会把它和 span 顶开，
+          于是 "Azain" 渲染成 "Az ain"。包一层后 gap 只作用于徽记与文字之间。 */}
+      <span class="wordmark-text">Az<span>ain</span></span>
     </a>
     <nav class="site-nav" aria-label="主导航">
       {links.map((link) => (
