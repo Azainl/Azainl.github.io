@@ -28,4 +28,19 @@
   max-width: none;
   margin: 0;
   padding: 0 0 var(--space-8);
+  /* 与首页刊头、文章页一样用细线收口：题头与正文是同一份刊物的两节，
+     不是两个各自为政的盒子。 */
+  border-bottom: 1px solid var(--rule);
+}
+
+/* 题头的起首记号：一小段朱砂短线，与页脚收口的短线成对出现。
+   纯几何、不写装饰文字，避免和文章页的 FIELD NOTE 抢语义。
+   它是块级且从列左缘起，因此不会改变 h1 的左边缘（关于页对齐断言依赖此点）。 */
+.reading .page-head::before {
+  content: "";
+  display: block;
+  width: 2.25rem;
+  height: 2px;
+  margin-bottom: var(--space-6);
+  background: var(--accent);
 }

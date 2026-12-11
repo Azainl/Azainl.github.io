@@ -12,8 +12,12 @@
   gap: var(--space-1) var(--space-2);
 }
 
+/* 中文标签不能整段用 --font-mono：它的字体栈全是西文等宽
+   （ui-monospace / SF Mono / Cascadia Code / Consolas），没有一个含中文字形。
+   「#随笔」的汉字会回退到系统默认字体，与前面的 # 字面不一致。
+   界面字体负责中文，数字交给下面的 .count 单独等宽。 */
 .tag {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--text-sm);
   line-height: 1.6;
   color: var(--ink-3);
@@ -33,28 +37,66 @@
   border-color: var(--accent);
 }
 
+/* 标签总览 = 一份编辑索引，不是胶囊云。
+   ------------------------------------------------------------
+   胶囊云把每个标签做成一颗独立的「药丸」，读者看到的是一堆等价的按钮；
+   但标签总览真正要传达的是「共 N 个条目、各有多少篇」，是目录而非操作区。
+   所以这里换成与首页阅读线（.trail-list）同源的索引语言：
+     两位序号（counter）→ 标签名 → 右对齐篇数（像目录页码）→ 细线收口。
+   序号与篇数都用等宽数字，标签名用衬线，三层各司其职。 */
 .tag-cloud {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-3);
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 0 var(--space-8);
   list-style: none;
   padding: 0;
   margin: 0;
+  border-top: 1px solid var(--rule);
+  counter-reset: tag-index;
 }
 
-.tag-cloud .tag {
-  padding: 0.35rem 0.85rem;
-  display: inline-flex;
+.tag-cloud li {
+  counter-increment: tag-index;
+  display: flex;
   align-items: baseline;
-  border-radius: var(--radius-pill);
-  transition: color 0.15s ease, border-color 0.15s ease,
-    background-color 0.15s ease;
+  gap: var(--space-3);
+  /* 负外边距让 hover 底色比文字略宽一点，像索引行被标出的那一条。 */
+  padding: 0 var(--space-2);
+  margin: 0 calc(var(--space-2) * -1);
+  border-bottom: 1px solid var(--rule);
+  transition: background-color 0.15s ease;
 }
 
-/* 标签总览是「可点的一整片」，这里的标签才配得上胶囊形态 */
-.tag-cloud .tag:hover {
+.tag-cloud li::before {
+  content: counter(tag-index, decimal-leading-zero);
+  flex: none;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+}
+
+.tag-cloud li:hover {
   background: var(--bg-soft);
+}
+
+/* 覆盖基础 .tag 的胶囊形态：索引条目没有边框，靠 li 的下边线分节。
+   基础规则里的 transition 已含 color / border-color / background-color，
+   这里不再重复声明一套（重复规则收敛）。 */
+.tag-cloud .tag {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-family: var(--font-serif);
+  font-size: var(--text-ui);
+  color: var(--ink);
 }
 
 /* 标签计数：标签云与首页「按主题」两处共用同一套数字样式 */
@@ -63,6 +105,16 @@
   margin-left: 0.4rem;
   font-size: 0.8em;
   /* 数字等宽，标签并排时计数不会参差不齐 */
+  font-variant-numeric: tabular-nums;
+}
+
+/* 索引里的篇数是右对齐的「页码」：不再靠 margin 挤在名字后面，
+   而是由 .tag 的 space-between 顶到行尾，故这里把 margin 归零。 */
+.tag-cloud .tag .count {
+  margin-left: 0;
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
 }
 

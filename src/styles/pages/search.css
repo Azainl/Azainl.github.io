@@ -35,13 +35,14 @@ svg[data-icon] {
 
 .search-input {
   width: 100%;
-  padding: 0.8rem 3.25rem 0.8rem 2.85rem;
-  font-family: inherit;
-  font-size: var(--text-md);
+  padding: var(--space-3) 3.25rem var(--space-3) 2.85rem;
+  font-family: var(--font-serif);
+  font-size: var(--text-lead);
   color: var(--ink);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line-strong);
+  border-radius: 0;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -52,7 +53,7 @@ svg[data-icon] {
 .search-input:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  box-shadow: 0 1px 0 var(--accent);
 }
 
 .search-clear {
