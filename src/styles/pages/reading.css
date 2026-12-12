@@ -16,6 +16,35 @@
    修法是让它和文章页用同一条阅读列：外层收成 --measure + 2.5rem，
    题头与正文都填满这条列、共用同一条左边缘。文章页已有同样的结构
    （.post），这里只是把"阅读列"抽成一个可复用的名字，不改动文章页。 */
+/* 页面题头的基础版式。**11 个页面共用**（归档/标签/系列/专题/搜索…），
+   不只是搜索页 —— 原先把这段写在 search.css 里，改搜索页样式时会
+   误伤全站标题。挪到这里，与「题头 + 正文」这组版式放在一起。 */
+.page-head {
+  max-width: var(--container-wide);
+  margin: 0 auto;
+  padding: var(--space-12) var(--gutter) var(--space-8);
+}
+
+.page-head h1 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: var(--text-h1);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  max-width: 18em;
+  text-wrap: balance;
+}
+
+.page-head p {
+  margin: var(--space-3) 0 0;
+  color: var(--ink-2);
+  font-family: var(--font-serif);
+  font-size: var(--text-md);
+  max-width: var(--measure);
+  text-wrap: pretty;
+}
+
 .reading {
   max-width: calc(var(--measure) + 2.5rem);
   margin: 0 auto;

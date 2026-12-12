@@ -50,7 +50,7 @@
    但鼠标落上去要给一点软边的回应——圆角 hover 底就是最小代价的那一点。 */
 .footer-links a {
   padding: 0.15rem 0.5rem;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius);
   color: var(--ink-2);
   transition: color 0.15s ease, background-color 0.15s ease;
 }
@@ -113,6 +113,9 @@
   font-size: var(--text-h1);
   font-weight: 600;
   line-height: 1.2;
+  /* 漏了字距：其余页面的 h1 都是 -0.01em，唯独这里没写，
+     44px 下比别处松一圈，放大对比时能看出来。 */
+  letter-spacing: -0.01em;
 }
 
 .not-found p {
@@ -139,7 +142,7 @@
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -162,7 +165,7 @@
   color: var(--on-accent);
   background: var(--accent);
   border: 1px solid var(--accent);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius);
   cursor: pointer;
   transition: opacity 0.15s ease;
 }
@@ -247,7 +250,7 @@
   display: inline-block;
   padding: 0.55rem 1.2rem;
   border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius);
   background: var(--surface);
   color: var(--ink);
   font-weight: 550;

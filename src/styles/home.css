@@ -423,7 +423,7 @@
   letter-spacing: 0.04em;
   color: var(--accent);
   border: 1px solid currentColor;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius);
   padding: 0 0.4rem;
 }
 
@@ -511,7 +511,7 @@
 .page-btn {
   padding: 0.4rem 0.95rem;
   border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius);
   background: var(--surface);
   color: var(--ink-2);
   transition: color 0.15s ease, border-color 0.15s ease,
@@ -544,7 +544,7 @@
   align-items: center;
   justify-content: center;
   border: 1px solid transparent;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius);
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
   transition: color 0.15s ease, border-color 0.15s ease,

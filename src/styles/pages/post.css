@@ -77,6 +77,22 @@
   color: var(--rule);
 }
 
+/* 索引页的类型标签（归档 / 专题 / 系列 / 标签）。
+   ------------------------------------------------------------
+   这些页面原先复用了 .post-meta，于是被 ::before 一并染上「FIELD NOTE」。
+   但 FIELD NOTE（田野笔记）描述的是**文章体裁**，贴在「归档」「系列」
+   这类导航页上语义不成立 —— 那是样式复用的副作用，不是设计意图。
+
+   所以拆成独立的类：同样是朱砂小字，但不再有 ::before。
+   ⚠️ 与 .post-meta 保持分开，不要合并：一个带伪元素前缀、一个不带。 */
+.page-label {
+  /* 内容是中文（归档/专题/系列/标签），不能整段用 --font-mono ——
+     它的字体栈全是西文等宽，汉字会回退到系统字体。用正文字体。 */
+  font-size: var(--text-sm);
+  color: var(--accent);
+  margin: 0 0 var(--space-3);
+}
+
 /* 系列条：文章页头部的「本系列共 N 篇 · 第 k 篇」。
    用左侧一条竖线把自己和上面的元信息行区分开，而不是再加一个圆角胶囊 ——
    胶囊会和 .tag 抢同一层视觉语言（标签才是胶囊）。 */
@@ -176,7 +192,7 @@
   gap: 0.3rem;
   padding: 0.2rem 0.75rem;
   border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius);
   background: var(--surface);
   font-family: var(--font-mono);
   font-size: var(--text-sm);
@@ -271,7 +287,7 @@
   min-height: 2.25rem;
   padding: 0.35rem 0.9rem;
   border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius);
   background: var(--surface);
   color: var(--ink-2);
   font-family: var(--font-sans);
@@ -520,3 +536,53 @@
     grid-row: 1 / span 5;
   }
 }
+
+
+/* ============================================================
+   写作年份分布图（归档页）
+   ------------------------------------------------------------
+   纯内联 SVG，不引图表库。配色全部走主题令牌，深浅模式自动跟随：
+     轨道 —— --rule（最淡的线，只用来交代「满高是多少」）
+     柱   —— --accent（全站唯一的强调色，不需要第二种）
+     文字 —— --ink-3（元信息灰，读数不抢标题）
+   圆角 3px：柱子是细长条，8px 会把顶端削成斜面。
+   ============================================================ */
+.year-chart {
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  overflow-x: auto;
+}
+
+.year-chart svg {
+  display: block;
+  /* 铺满容器：不写死 width/height 属性，改由 CSS 定宽，
+     SVG 按 viewBox 等比放大。窄屏时整体缩小而不是横向溢出。 */
+  width: 100%;
+  height: auto;
+}
+
+.year-chart-track {
+  fill: var(--rule);
+  opacity: 0.5;
+}
+
+.year-chart-bar {
+  fill: var(--accent);
+  /* 柱顶与轨道之间不该有生硬的直角边 */
+  transition: opacity 0.15s ease;
+}
+
+.year-chart-label {
+  fill: var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.02em;
+}
+
+.year-chart-value {
+  fill: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+

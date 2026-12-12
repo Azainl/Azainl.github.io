@@ -133,7 +133,7 @@
   padding: 0.3rem 0.6rem;
   margin: 0 0 1.25rem -0.6rem;
   border: 1px solid transparent;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius);
   background: transparent;
   color: var(--ink-2);
   font-family: var(--font-mono);
@@ -210,7 +210,7 @@
      一次性点亮四边，于是"一条线"长成"一个盒子"（不产生布局位移）。 */
   border: 1px solid transparent;
   border-bottom: 1px solid var(--line);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius);
   /* background-color 现已两态同值，列在这里只为与原始过渡清单保持一致 */
   transition: border-color 0.15s ease, box-shadow 0.15s ease,
     background-color 0.15s ease, width 0.2s ease;
@@ -370,7 +370,7 @@
     align-items: center;
     justify-content: center;
     border: 1px solid var(--line);
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius);
     color: var(--ink);
     font-size: 1.05rem;
     transition: color 0.15s ease, border-color 0.15s ease;
@@ -402,7 +402,7 @@
   align-items: center;
   justify-content: center;
   border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius);
   background: transparent;
   color: var(--ink-2);
   font-size: 1.05rem;

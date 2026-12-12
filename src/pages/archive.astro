@@ -7,6 +7,7 @@ import { tagSlug } from '../data/tags';
 import { vtName } from '../utils/vtName';
 import { url } from '../utils/url';
 import { getPublishedPosts } from '../utils/posts';
+import YearChart from '../components/YearChart.astro';
 import { readingTime } from '../utils/readingTime';
 import { breadcrumbList, collectionPage, safeJsonLd } from '../utils/jsonld';
 
@@ -68,6 +69,26 @@ const durationText =
       ? `${hours} 小时`
       : `${hours} 小时 ${restMinutes} 分钟`;
 
+// 写作节奏图的横轴数据：按月聚合。
+// 只有单一年份时，横轴用「01…12」的月份；跨年时改成「年-月」避免歧义。
+// 折衷：月份数超过 12 就退回去按年统计 —— 十几个柱子的图在窄屏要横向滚动，
+// 读者宁可看逐年总数。
+const monthBars =
+  years.length === 1
+    ? (() => {
+        const byMonth = new Map<number, number>();
+        for (const post of posts) {
+          const m = post.data.date.getMonth() + 1;
+          byMonth.set(m, (byMonth.get(m) ?? 0) + 1);
+        }
+        // 补齐 1-12 月：空的月份也要占位，否则「几月断更」看不出来。
+        return Array.from({ length: 12 }, (_, i) => ({
+          label: String(i + 1).padStart(2, '0'),
+          count: byMonth.get(i + 1) ?? 0,
+        }));
+      })()
+    : years.map((y) => ({ label: String(y.year), count: y.count }));
+
 const jsonLd = {
   '@context': 'https://schema.org',
   '@graph': [
@@ -104,11 +125,17 @@ const jsonLd = {
       <Icon name="arrow-left" size={15} />
       <span>返回</span>
     </button>
-    <p class="post-meta">归档</p>
+    <p class="page-label">归档</p>
     <h1>全部文章</h1>
     <p>
       共 {posts.length} 篇，约 {tenThousand(charCount)} 万字，读完约 {durationText}，跨 {spanYears} 年、{tagCount} 个标签。
     </p>
+    {/* 写作节奏：把那句「共 N 篇」摊开成逐月分布。数据与下面的年份/月份
+        分组同源，改一处不会出现图与列表对不上的情况。 */}
+    <YearChart
+      items={monthBars}
+      caption={`${years.length === 1 ? years[0].year + ' 年' : '各年'}逐月发文`}
+    />
   </div>
 
   {/* 年份锚点：只是在页内跳转，不用 <a href="#..."> 的默认平滑滚动，

@@ -63,7 +63,7 @@
   margin-top: var(--space-3);
   padding: 0.4rem 0.95rem;
   border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius);
   background: transparent;
   color: var(--ink-2);
   font-size: var(--text-sm);
@@ -258,7 +258,7 @@
   padding: 0;
   border: 1px solid var(--line);
   /* 复制按钮是页面上最小的可点目标，用全圆比 8px 方角更好认 */
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius);
   background: var(--surface);
   color: var(--ink-2);
   cursor: pointer;

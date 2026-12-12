@@ -1,0 +1,87 @@
+---
+/**
+ * 写作节奏图：横轴是月份，柱高是当月篇数。
+ *
+ * 为什么手写 SVG 而不引图表库：
+ * 全站只有这一处需要图形，数据是 5-12 个柱子的分布。图表库几百 KB 且
+ * 默认样式是通用灰蓝风，与本项目的暖纸 + 衬线 + 朱砂语言冲突，覆写成本
+ * 比手画高。纯内联 SVG 零请求、零依赖，还能直接吃主题令牌、跟随深浅模式。
+ *
+ * 可访问性：整图带 aria-label 概述；具体数值也写在柱顶，读屏与视力用户
+ * 拿到的是同一份信息。
+ */
+interface Item {
+  /** 横轴标签，如「08」 */
+  label: string;
+  count: number;
+}
+
+interface Props {
+  items: Item[];
+  /** 读屏用的完整描述，如「2026 年逐月发文」 */
+  caption: string;
+  /** 标注单位，默认「篇」 */
+  unit?: string;
+  class?: string;
+}
+
+const { items, caption, unit = '篇', class: className = '' } = Astro.props;
+
+// 空数据、或只有 1 个数据点时不画 —— 单根柱子在版面上是孤零零一条竖线，
+// 传达的信息一句话就够了，画出来是负优化。
+const hasData = items.length >= 2 && items.some((i) => i.count > 0);
+
+// 柱子窄、间距宽：12 根柱子在 888px 容器里等分时，柱宽 30 : 间距 12
+// 会让它们看着连成一片。改成 1:1.2 的比例，每根柱子是独立的一格。
+const BAR_W = 22;
+const GAP = 26;
+const H = 88;
+const PAD_BOTTOM = 18;
+const padX = 8;
+
+const max = Math.max(1, ...items.map((i) => i.count));
+const width = items.length * BAR_W + (items.length - 1) * GAP + padX * 2;
+const height = H + PAD_BOTTOM;
+
+// 最高的柱子填满 H，其余按比例。有数据就至少 2px，免得 0 篇看起来像"没这根柱子"。
+const barH = (n: number) => (n === 0 ? 0 : Math.max(2, Math.round((n / max) * H)));
+
+const summary = items.map((i) => `${i.label} ${i.count}${unit}`).join('，');
+---
+
+{
+  hasData && (
+    <figure class={`year-chart ${className}`.trim()}>
+      {/* 宽度交给 CSS（width:100%），SVG 按 viewBox 等比放大铺满容器。
+          不写死 width/height 属性：那会让图在宽屏上只剩左侧半截。
+          等比缩放的代价是窄屏时柱子整体变小，但仍可辨认 —— 比横向溢出好。 */}
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        role="img"
+        aria-label={`${caption}：${summary}`}
+        focusable="false"
+      >
+        {items.map((item, i) => {
+          const x = padX + i * (BAR_W + GAP);
+          const h = barH(item.count);
+          const y = H - h;
+          return (
+            <>
+              {/* 轨道：始终画满整高，让读者看到「相对总量」而不是孤立的柱子 */}
+              <rect x={x} y={0} width={BAR_W} height={H} rx="3" class="year-chart-track" />
+              <rect x={x} y={y} width={BAR_W} height={h} rx="3" class="year-chart-bar" />
+              <text x={x + BAR_W / 2} y={H + 14} text-anchor="middle" class="year-chart-label">
+                {item.label}
+              </text>
+              {h > 0 && (
+                <text x={x + BAR_W / 2} y={y - 6} text-anchor="middle" class="year-chart-value">
+                  {item.count}
+                </text>
+              )}
+            </>
+          );
+        })}
+      </svg>
+    </figure>
+  )
+}
