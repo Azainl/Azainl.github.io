@@ -18,6 +18,20 @@
   transform: none;
 }
 
+/* 已在视口内的元素：**无过渡**直接显示。
+   ------------------------------------------------------------
+   起因：reveal.ts 里「视口内元素立即显示」原本只是立刻加 .is-visible ——
+   但 .reveal 的 transition（0.65s）依旧生效，于是首屏标题与正文仍要从
+   opacity 0 慢慢淡上来。实测文章页：29ms 时 opacity 仍 0，654ms 才 0.97。
+   这就是「首屏残影 / 像没加载完」的来源。
+
+   修法：给这批元素加 .is-instant，用 transition: none 跳过过渡。
+   它只作用于 initReveal 里判定为「本来就在视口内」的元素 ——
+   滚动才进入视口的那批仍然走渐显，动效本身不变。 */
+.reveal.is-instant {
+  transition: none;
+}
+
 /* 页面切换期间，未渐显的内容保持可见，避免换页时空白 */
 html[data-astro-transition] .reveal:not(.is-visible) {
   opacity: 1;

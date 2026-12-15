@@ -114,14 +114,19 @@
 
 /* 按主题：本质是导航，所以排成「组名 + 标签行」，不再用四张同样的卡片
    占掉一整屏——卡片会把导航伪装成内容。 */
+/* 与 .home-trails 同构：父级只管上下留白，左右 gutter 由内容自己带。
+   原先父级带了 padding: 0 var(--gutter)，而 .home-block-title 又自带
+   一层 padding: 0 var(--gutter) —— 「按主题」标题被叠加成 40px，
+   比「文章」「按顺序读」多缩进 20px（实测：271 vs 251）。 */
 .home-topics {
   margin-top: var(--space-12);
-  padding: var(--space-12) var(--gutter);
+  padding: var(--space-12) 0;
   border-top: 1px solid var(--rule);
 }
 
 .topic-rows {
   margin: 0;
+  padding: 0 var(--gutter);
   display: grid;
   gap: var(--space-3);
 }
@@ -149,6 +154,7 @@
 
 .topic-all {
   margin: var(--space-6) 0 0;
+  padding: 0 var(--gutter);
   font-size: var(--text-ui);
 }
 
@@ -249,6 +255,24 @@
   font-size: var(--text-sm);
   line-height: 1.9;
   text-align: center;
+}
+
+/* 页脚这行里有三个内联链接（归档页 / 关于页 / RSS），但全局 a 是
+   color: inherit + 无下划线，于是它们和周围的灰字完全一样 ——
+   读的人看不出哪几个词能点。补一条轻下划线而不是改文字颜色：
+   整行已经是次级灰，再上朱砂会让页脚比正文还吵。 */
+.colophon a {
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  transition: color 0.15s ease, text-decoration-color 0.15s ease;
+}
+
+.colophon a:hover {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
 }
 
 @media (max-width: 640px) {
@@ -498,14 +522,31 @@
 /* 分页控件：**不要**在这里画上边线。
    列表最后一行自带 border-bottom 收口，再补一条会形成相距仅 28px 的双线
    （首页与 /page/N/ 都出现），看起来像误画的分割线。间距交给 margin-top。 */
+/* 分页：窄屏会换行居中，宽屏仍是「上一页 · 页码 · 下一页」一条线。
+   原先是单行 nowrap，375px 下 8 个页码 + 两个按钮共 428px 挤在 335px 的
+   容器里，撑出 73px 的横向溢出（整页底部多出滚动条）。 */
 .pagination {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-3) var(--space-4);
   margin-top: var(--space-8);
   font-family: var(--font-mono);
   font-size: var(--text-sm);
+}
+
+/* 窄屏把页码行单独放到第二行并居中，避免与上一页/下一页抢宽度 */
+@media (max-width: 640px) {
+  .pagination {
+    justify-content: center;
+  }
+  .page-numbers {
+    order: 3;
+    flex-basis: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
 }
 
 .page-btn {

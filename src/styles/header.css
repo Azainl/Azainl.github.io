@@ -59,18 +59,74 @@
   color: var(--accent);
 }
 
+/* 字标版山月：A 为山，i 的点为月。
+   ------------------------------------------------------------
+   「Azain」的首字母 A 与山峰同形（Λ），这里把它真的画成一座山；
+   i 的点缀则换成一轮带柔光的朱砂满月：
+     ::first-letter      让原 A 字形透明但**保留占位** —— 字距、文本选择、
+                         复制出的 "Azain" 与 aria-label 都不变；
+     ::before            用 clip-path 在同一位置画出 Λ 形山峰（currentColor）；
+     .wordmark-i::after  在 i 的正上方画月（--accent + accent-soft 光晕）。
+   三者都取主题令牌，深浅模式自动适配，没有图片请求。
+
+   月亮相对 `.wordmark-i` 居中，而不是按整行宽度估算 x 坐标 ——
+   换字体或字号时它仍然落在 i 上。原 i 点与月同为朱砂色且月被放大，
+   覆盖后自然融合，不需要先用底色把原点遮掉。
+
+   页头因此不再并列一枚独立徽记：徽记版的山月留在首页刊头与文章页印记，
+   字标版的山月直接长进品牌名里 —— 一枚是印章，一枚是签名。
+
+   .wordmark-text 是 flex item，会被块级化（blockified）成块容器，
+   ::first-letter 因此成立；::before 为绝对定位、脱离文档流，
+   不会被 ::first-letter 误当作首字母。 */
 .wordmark-mark {
-  width: 1.5rem;
-  height: 1.5rem;
-  flex: none;
-  color: var(--ink);
+  display: none;
 }
 
-@media (max-width: 1024px) {
-  /* 中窄屏优先保留导航与搜索动画的安全余量，徽记在首页刊头继续出现。 */
-  .wordmark-mark {
-    display: none;
-  }
+.wordmark-text {
+  position: relative;
+  /* 固定行高为 1em：去掉半行距这个变量，山脚才能用 em 稳定对齐基线。
+     垂直居中交给 .wordmark 的 align-items: center。 */
+  line-height: 1;
+}
+
+.wordmark-text::first-letter {
+  color: transparent;
+}
+
+.wordmark-text::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0.24em;
+  width: 0.6em;
+  height: 0.64em;
+  background: currentColor;
+  /* Λ：两条斜腿 + 中间倒 V 镂空，读起来既是 A 也是山。 */
+  clip-path: polygon(50% 0, 100% 100%, 78% 100%, 50% 44%, 22% 100%, 0 100%);
+}
+
+/* i 的点 = 月。inline-block 让这个 span 成为可靠的定位包含块，
+   基线仍与两侧字母对齐。 */
+.wordmark-i {
+  position: relative;
+  display: inline-block;
+}
+
+.wordmark-i::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  /* 与原 i 点的圆心重合：月亮比原点略大，同色覆盖后融合成一轮月，
+     而不是浮在原点上方变成「两个点」。 */
+  top: 0.12em;
+  width: 0.22em;
+  height: 0.22em;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: var(--accent);
+  /* 一圈极轻的柔光，让它读作「月」而不是一个普通标点。 */
+  box-shadow: 0 0 0.16em var(--accent-soft);
 }
 
 .site-nav {
@@ -84,6 +140,9 @@
   padding: var(--space-1) 0;
   color: var(--ink-2);
   font-size: var(--text-ui);
+  /* 不许折行：375px 下没有这条，4 个导航项会被挤成一个 30px 宽的窄条，
+     「首页」两个字上下摞起来，单个链接宽度 30px 远低于 44px 的触控下限。 */
+  white-space: nowrap;
   transition: color 0.15s ease;
 }
 
@@ -199,7 +258,9 @@
 .header-search-input {
   /* 未聚焦只占一半，聚焦时向左延展到满宽 --search-w（见下方 :focus）。 */
   width: calc(var(--search-w) / 2);
-  padding: 0.35rem 0.6rem 0.35rem 1.9rem;
+  /* 左内边距 1.65rem = 图标 left(0.5rem) + 图标宽(约 1rem) + 与文字的间隙(0.15rem)。
+     原先 1.9rem 比图标右缘多出近 6px，放大后能看到文字离放大镜偏远。 */
+  padding: 0.35rem 0.6rem 0.35rem 1.65rem;
   font-family: inherit;
   font-size: var(--text-ui);
   color: var(--ink);
@@ -393,11 +454,16 @@
 }
 
 .theme-toggle {
-  /* 命中区 44x44（WCAG 2.5.8 目标尺寸下限），此前 36x36。
-     页头高度由 --header-h 固定（3.75rem=60px），44px 仍放得下，
-     故不撑高页头；图标视觉尺寸由 [data-icon] 单独控制，不受影响。 */
-  width: 2.75rem;
-  height: 2.75rem;
+  /* 视觉高度对齐页头的搜索框（实测 32.2px = 15px 字 + 5.6×2 内边距 + 1×2 边框），
+     两者并排时才是一条水平线，而不是「一个高方块 + 一条扁条」。
+     宽度是方形的，所以跟着高度走。
+
+     ⚠️ 命中区仍是 44×44：WCAG 2.5.8 要求可点目标的下限。
+     视觉缩小后靠 ::after 的透明伪元素把可点范围撑回 44px ——
+     眼睛看到的按钮变小，手指点到的面积没变。 */
+  width: 2rem;
+  height: 2rem;
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -409,6 +475,14 @@
   cursor: pointer;
   transition: color 0.15s ease, border-color 0.15s ease,
     transform 0.1s ease, background-color 0.15s ease;
+}
+
+/* 把 32px 的视觉尺寸撑回 44px 的命中区，四个方向各溢出 6px。
+   用伪元素而不是 padding：padding 会把边框也撑大，伪元素不会影响布局。 */
+.theme-toggle::after {
+  content: "";
+  position: absolute;
+  inset: -0.375rem;
 }
 
 .theme-toggle:hover {

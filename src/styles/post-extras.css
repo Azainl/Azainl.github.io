@@ -105,7 +105,14 @@
   .toc-rail {
     display: block;
     position: fixed;
-    top: 0;
+    /* 从页头下方开始：抽屉 z-index(31) 高于 sticky 页头(20)，
+       原 top:0 会整个盖住页头右侧，把站点名与「关闭」入口一起遮掉。
+       让出 --header-h 后，抽屉与页头各占一层，互不遮挡。
+
+       +1px 是 .site-header 的 border-bottom：--header-h 只描述 .header-inner
+       的高度（60px），实测页头总高 61px，少这 1px 会压住那条底边。
+       顶部圆角随之取消：它现在贴的是页头底边，不是视口上缘。 */
+    top: calc(var(--header-h) + 1px);
     right: 0;
     bottom: 0;
     width: min(20rem, 86vw);
@@ -114,7 +121,7 @@
     background: var(--bg);
     border-left: 1px solid var(--rule);
     /* 靠视口右缘的一侧不切角，靠正文的一侧跟全站同软 */
-    border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+    border-radius: 0 0 0 var(--radius-lg);
     box-shadow: var(--shadow-drawer);
     overflow-y: auto;
     transform: translateX(100%);

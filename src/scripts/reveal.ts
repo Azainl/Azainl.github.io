@@ -20,7 +20,12 @@ function initReveal() {
     if (rect.top < window.innerHeight && rect.bottom > 0) visible.push(el);
     else rest.push(el);
   }
-  visible.forEach((el) => el.classList.add('is-visible'));
+  // 视口内的元素要「立刻可见」，不能走 .reveal 的 0.65s 过渡 ——
+  // 否则首屏标题/正文仍会从 opacity:0 慢慢淡上来，看起来像残影没加载完
+  // （实测：文章页 29ms 时 opacity=0，654ms 仍在 0.97）。
+  // is-instant 把 transition 关掉，直接跳到终态；滚动才进入视口的那批
+  // （rest）不动，仍然保留原来的渐显。
+  visible.forEach((el) => el.classList.add('is-instant', 'is-visible'));
 
   if (!rest.length) return;
   if ('IntersectionObserver' in window) {
