@@ -68,7 +68,7 @@
   color: var(--ink-2);
   font-size: var(--text-sm);
   cursor: pointer;
-  transition: border-color 0.15s ease, color 0.15s ease;
+  transition: border-color var(--dur-ui) var(--ease-ui), color var(--dur-ui) var(--ease-ui);
 }
 .toc-toggle:hover {
   border-color: var(--accent);
@@ -126,7 +126,7 @@
     overflow-y: auto;
     transform: translateX(100%);
     visibility: hidden;
-    transition: transform 0.24s ease, visibility 0.24s ease;
+    transition: transform 0.24s var(--ease-ui), visibility 0.24s var(--ease-ui);
     z-index: 31;
   }
   .toc-rail.open {
@@ -195,6 +195,50 @@
   transition: transform 0.08s linear;
 }
 
+/* 移动端顶部阅读进度条（≤1079.98px）。
+   ------------------------------------------------------------
+   桌面端的阅读进度是目录左侧那根竖线（.toc-progress），但窄屏下目录收进
+   抽屉、默认 visibility:hidden，进度就完全看不见了。手机读长文才最需要
+   进度感，所以在这条横线上补上：
+     - 贴页头下缘，2px 高，整宽；
+     - 底色 --rule（与轨道同色），已读部分 --accent 朱砂；
+     - 只有滚动在文章范围内才显现，宽度用 scaleX 与 JS 同步。
+   z-index 21：高于页头（20）才能压在页头底边上；页头收起后它仍留在原位。 */
+.scroll-progress {
+  display: none;
+}
+
+@media (max-width: 1079.98px) {
+  .scroll-progress {
+    display: block;
+    position: sticky;
+    top: var(--header-h);
+    z-index: 21;
+    height: 2px;
+    background: var(--rule);
+    /* 页头收起时（.site-header.header-hidden）把它升到视口顶：
+       否则页头让出 61px 后，进度条还停在 60px 处，上方会空出一条缝。
+       :has() 在这个项目里已有先例（.post:has(> .toc-rail)、
+       html:has(body.toc-open)），跟随页头状态做联动一致。 */
+    transition: top 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
+    /* 与页头同宽、贴左侧：它跟着 .post 的宽度走，不需额外定位 */
+    margin: 0 calc(var(--gutter) * -1);
+  }
+  .scroll-progress-bar {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.08s linear;
+  }
+
+  /* 页头收起（向下滚）→ 进度条升到视口最顶，不留缝 */
+  html:has(.site-header.header-hidden) .scroll-progress {
+    top: 0;
+  }
+}
+
 .toc-title {
   margin: 0 0 var(--space-3);
   font-family: var(--font-mono);
@@ -218,7 +262,7 @@
   text-decoration: none;
   font-size: var(--text-sm);
   line-height: 1.5;
-  transition: color 0.15s ease;
+  transition: color var(--dur-ui) var(--ease-ui);
 }
 .toc-list a:hover {
   color: var(--ink);
@@ -269,8 +313,8 @@
   background: var(--surface);
   color: var(--ink-2);
   cursor: pointer;
-  transition: color 0.15s ease, border-color 0.15s ease,
-    background-color 0.15s ease;
+  transition: color var(--dur-ui) var(--ease-ui), border-color var(--dur-ui) var(--ease-ui),
+    background-color var(--dur-ui) var(--ease-ui);
 }
 .code-copy svg {
   width: 15px;

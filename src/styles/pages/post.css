@@ -125,7 +125,7 @@
   text-decoration: underline;
   text-decoration-color: var(--rule);
   text-underline-offset: 0.2em;
-  transition: color 0.15s ease, text-decoration-color 0.15s ease;
+  transition: color var(--dur-ui) var(--ease-ui), text-decoration-color var(--dur-ui) var(--ease-ui);
 }
 .post-series-link:hover {
   color: var(--accent);
@@ -170,7 +170,7 @@
 
 .post-footer a {
   color: var(--ink-2);
-  transition: color 0.15s ease;
+  transition: color var(--dur-ui) var(--ease-ui);
 }
 
 .post-footer a:hover {
@@ -199,8 +199,8 @@
   font-variant-numeric: tabular-nums;
   color: var(--ink-2);
   text-decoration: none;
-  transition: border-color 0.15s ease, color 0.15s ease,
-    background-color 0.15s ease;
+  transition: border-color var(--dur-ui) var(--ease-ui), color var(--dur-ui) var(--ease-ui),
+    background-color var(--dur-ui) var(--ease-ui);
 }
 .archive-year-link:hover {
   border-color: var(--accent);
@@ -294,8 +294,8 @@
   font-size: var(--text-sm);
   line-height: 1;
   cursor: pointer;
-  transition: border-color 0.15s ease, color 0.15s ease,
-    background-color 0.15s ease, box-shadow 0.2s ease;
+  transition: border-color var(--dur-ui) var(--ease-ui), color var(--dur-ui) var(--ease-ui),
+    background-color var(--dur-ui) var(--ease-ui), box-shadow 0.2s ease;
 }
 .post-action:hover,
 .post-action:focus-visible {
@@ -341,8 +341,8 @@
   box-shadow: var(--shadow-card);
   text-decoration: none;
   color: var(--ink);
-  transition: border-color 0.15s ease, box-shadow 0.2s ease,
-    transform 0.2s ease;
+  transition: border-color var(--dur-ui) var(--ease-ui), box-shadow 0.2s var(--ease-ui),
+    transform 0.2s var(--ease-ui);
 }
 .post-nav-link:hover {
   border-color: var(--accent);
@@ -456,7 +456,7 @@
   border-radius: var(--radius-inline);
   text-decoration: none;
   color: var(--ink);
-  transition: color 0.15s ease, background-color 0.15s ease;
+  transition: color var(--dur-ui) var(--ease-ui), background-color var(--dur-ui) var(--ease-ui);
 }
 .related-list a:hover {
   color: var(--accent);
@@ -569,7 +569,7 @@
 .year-chart-bar {
   fill: var(--accent);
   /* 柱顶与轨道之间不该有生硬的直角边 */
-  transition: opacity 0.15s ease;
+  transition: opacity var(--dur-ui) var(--ease-ui);
 }
 
 .year-chart-label {

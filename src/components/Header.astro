@@ -106,6 +106,7 @@ const links = [
   } from '../scripts/search';
   import { onPageLoad } from '../scripts/lifecycle';
   import { initTheme } from '../scripts/header-theme';
+  import { initHeaderScroll } from '../scripts/header-scroll';
   import { BASE, url } from '../utils/url';
   import { vtName } from '../utils/vtName';
 
@@ -529,6 +530,7 @@ const links = [
   onPageLoad(() => {
     initHeader();
     initTheme();
+    initHeaderScroll();
     updateNav();
     bindOutsideClick();
     bindSearchShortcut();

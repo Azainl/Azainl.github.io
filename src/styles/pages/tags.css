@@ -27,8 +27,8 @@
      再小会显得局促（实测 0.1rem 时仅 19px，像被压扁），
      再大就抢标题的注意力。标签是元信息，不是按钮。 */
   padding: 0.2rem 0.6rem;
-  transition: color 0.15s ease, border-color 0.15s ease,
-    background-color 0.15s ease;
+  transition: color var(--dur-ui) var(--ease-ui), border-color var(--dur-ui) var(--ease-ui),
+    background-color var(--dur-ui) var(--ease-ui);
   background: color-mix(in srgb, var(--surface) 60%, transparent);
 }
 
@@ -64,7 +64,7 @@
   padding: 0 var(--space-2);
   margin: 0 calc(var(--space-2) * -1);
   border-bottom: 1px solid var(--rule);
-  transition: background-color 0.15s ease;
+  transition: background-color var(--dur-ui) var(--ease-ui);
 }
 
 .tag-cloud li::before {
@@ -135,8 +135,8 @@
   background: var(--surface);
   color: var(--ink-2);
   font-size: var(--text-ui);
-  transition: color 0.15s ease, border-color 0.15s ease,
-    background-color 0.15s ease;
+  transition: color var(--dur-ui) var(--ease-ui), border-color var(--dur-ui) var(--ease-ui),
+    background-color var(--dur-ui) var(--ease-ui);
 }
 
 .back-link:hover {

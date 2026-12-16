@@ -28,6 +28,16 @@
   z-index: 20;
   background: var(--bg);
   border-bottom: 1px solid var(--rule);
+  /* 阅读时页头按滚动方向收起/放下（见 scripts/header-scroll.ts）。
+     只动 transform —— 不改 --header-h 与布局占位：toc 抽屉、锚点偏移
+     都按 header-h 定位，动布局会连累它们。
+     100% 是页头自身高度（61px），收起后完全让出视口顶。 */
+  transition: transform 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
+  will-change: transform;
+}
+
+.site-header.header-hidden {
+  transform: translateY(-100%);
 }
 
 .header-inner {
@@ -143,7 +153,7 @@
   /* 不许折行：375px 下没有这条，4 个导航项会被挤成一个 30px 宽的窄条，
      「首页」两个字上下摞起来，单个链接宽度 30px 远低于 44px 的触控下限。 */
   white-space: nowrap;
-  transition: color 0.15s ease;
+  transition: color var(--dur-ui) var(--ease-ui);
 }
 
 .site-nav a:hover {
@@ -199,8 +209,8 @@
   font-size: var(--text-sm);
   line-height: 1;
   cursor: pointer;
-  transition: color 0.15s ease, background-color 0.15s ease,
-    border-color 0.15s ease;
+  transition: color var(--dur-ui) var(--ease-ui), background-color var(--dur-ui) var(--ease-ui),
+    border-color var(--dur-ui) var(--ease-ui);
 }
 
 .post-back:hover,
@@ -273,8 +283,8 @@
   border-bottom: 1px solid var(--line);
   border-radius: var(--radius);
   /* background-color 现已两态同值，列在这里只为与原始过渡清单保持一致 */
-  transition: border-color 0.15s ease, box-shadow 0.15s ease,
-    background-color 0.15s ease, width 0.2s ease;
+  transition: border-color var(--dur-ui) var(--ease-ui), box-shadow var(--dur-ui) var(--ease-ui),
+    background-color var(--dur-ui) var(--ease-ui), width 0.2s ease;
 }
 
 .header-search-input::placeholder {
@@ -330,7 +340,7 @@
   display: block;
   padding: 0.55rem 0.7rem;
   border-radius: var(--radius-inline);
-  transition: background-color 0.15s ease;
+  transition: background-color var(--dur-ui) var(--ease-ui);
 }
 
 .search-popover-item:hover,
@@ -391,7 +401,7 @@
   border-top: 1px solid var(--line);
   font-size: var(--text-ui);
   color: var(--accent);
-  transition: background-color 0.15s ease;
+  transition: background-color var(--dur-ui) var(--ease-ui);
 }
 
 .search-popover-more:hover {
@@ -434,7 +444,7 @@
     border-radius: var(--radius);
     color: var(--ink);
     font-size: 1.05rem;
-    transition: color 0.15s ease, border-color 0.15s ease;
+    transition: color var(--dur-ui) var(--ease-ui), border-color var(--dur-ui) var(--ease-ui);
   }
   .header-search-link:hover {
     color: var(--accent);
@@ -473,8 +483,8 @@
   color: var(--ink-2);
   font-size: 1.05rem;
   cursor: pointer;
-  transition: color 0.15s ease, border-color 0.15s ease,
-    transform 0.1s ease, background-color 0.15s ease;
+  transition: color var(--dur-ui) var(--ease-ui), border-color var(--dur-ui) var(--ease-ui),
+    transform 0.1s ease, background-color var(--dur-ui) var(--ease-ui);
 }
 
 /* 把 32px 的视觉尺寸撑回 44px 的命中区，四个方向各溢出 6px。

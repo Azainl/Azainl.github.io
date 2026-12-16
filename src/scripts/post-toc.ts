@@ -52,11 +52,13 @@ function initToc() {
   }
 }
 
-/** 阅读进度条：竖向，集成在目录左侧（替代原来的全局顶栏） */
+/** 阅读进度条：桌面是目录左侧的竖线，移动端是顶部横线（同一个比例驱动） */
 let progressCleanup: (() => void) | undefined;
 function initReadingProgress() {
   const bar = document.querySelector<HTMLElement>('.toc-progress-bar');
-  if (!bar) return;
+  const topBar = document.querySelector<HTMLElement>('.scroll-progress-bar');
+  // 两者任意一个在也能驱动（桌面/移动端断点下互斥显示）
+  if (!bar && !topBar) return;
   // 页面切换后旧监听要摘掉，避免叠加
   if (progressCleanup) progressCleanup();
 
@@ -69,7 +71,9 @@ function initReadingProgress() {
   const paint = () => {
     raf = 0;
     const ratio = total > 0 ? Math.min(1, Math.max(0, window.scrollY / total)) : 0;
-    bar.style.transform = `scaleY(${ratio})`;
+    // 桌面竖向进度线用 scaleY；移动端顶部横线用 scaleX。
+    if (bar) bar.style.transform = `scaleY(${ratio})`;
+    if (topBar) topBar.style.transform = `scaleX(${ratio})`;
   };
   // 滚动时只排一帧，每帧最多绘制一次
   const onScroll = () => {

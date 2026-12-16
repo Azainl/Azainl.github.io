@@ -56,7 +56,7 @@
   text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
   text-underline-offset: 0.2em;
   text-decoration-thickness: 1px;
-  transition: text-decoration-color 0.15s ease;
+  transition: text-decoration-color var(--dur-ui) var(--ease-ui);
 }
 
 .prose a:hover {
@@ -214,6 +214,22 @@
   margin: 1.8em auto;
   /* 插图是正文里最大的一块"实物"，用最大一档圆角 */
   border-radius: var(--radius-lg);
+
+  /* 加载完成淡入：图片大多懒加载，未就绪时是空白占位（width/height 已定，
+     布局不跳）。加载完直接出现会「啪」一下，加 0.5s 淡入收得柔和些。
+     只动 opacity —— 不动尺寸，避免和 width/height 引起的 CLS 打架。
+     用 animation 而不是 transition：img 的 load 不是 style 变化，
+     transition 需要一个 class 切换才能触发，这里是纯 CSS 无 JS。 */
+  animation: img-fade-in 0.5s var(--ease-ui) both;
+}
+
+@keyframes img-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 /* 图片版权/题注：紧跟在 <p><img></p> 之后的斜体段落。
@@ -277,7 +293,7 @@
 .prose .astro-code,
 .prose .astro-code span,
 .prose code {
-  transition: background-color 0.25s ease, color 0.25s ease;
+  transition: background-color 0.25s var(--ease-ui), color 0.25s var(--ease-ui);
 }
 
 /* 订阅页（/subscribe/）的订阅源清单。
@@ -299,7 +315,7 @@
   padding: 0.15rem 0.55rem;
   margin-left: -0.55rem;
   border-radius: var(--radius-inline);
-  transition: background-color 0.15s ease;
+  transition: background-color var(--dur-ui) var(--ease-ui);
 }
 
 .feed-list li:hover {

@@ -1520,4 +1520,236 @@ export async function runLayoutChecks({
     },
     '首页列表间距',
   );
+
+  // ---- 窄屏（375px）全站横向溢出 ----
+  // 起因：文档「前端设计与技术架构分析」报的 375×812 横向溢出（实测 73px，
+  // 首页 .pagination 缺 flex-wrap，内容 428 > 容器 335）。修完之后发现
+  // 现有断言只跑 [390, 768, 1280, 1440] —— 375 从未被测过；而同一份 CSS 在
+  // 390 下不溢出（宽 15px 刚好容下），所以这回归一旦回来，断言不会报警。
+  // 这里补 375 的守卫：六个主页面各自的 scrollWidth 不得超过视口。
+  // 375 是 iPhone SE / 12 mini 的 CSS 宽度，是中文博客最常见的真实窄屏。
+  //
+  // ⚠️ 必须自己设 mobile:false，不能用 runPage 的默认值：
+  // runPage 在 width < 600 时设 mobile:true（移动端 emulation）。
+  // 首页在这种模式下 Chrome 会把 layout viewport 放大（实测设 375 结果
+  // innerWidth=401，溢出被掩盖：sw=401 看起来"无溢出"）—— 而正是这次要
+  // 守的溢出，在 mobile:false 下才现形（375 → scrollWidth 396，溢 21px）。
+  // 文章页不受影响（375 保持 375），所以现有 390 断言没暴露出这层。
+  // 改成 manual metrics：显式 mobile:false，量到的才是真实的 CSS 像素。
+  for (const { path, name } of [
+    { path: '/', name: '首页' },
+    { path: '/archive/', name: '归档页' },
+    { path: '/tags/', name: '标签总览' },
+    { path: '/series/', name: '系列总览' },
+    { path: '/search/', name: '搜索页' },
+    { path: '/posts/blog-build-notes/', name: '文章页' },
+  ]) {
+    await runPage(
+      `${BASE}${path}`,
+      async (cdp, label) => {
+        await cdp.send('Emulation.setDeviceMetricsOverride', {
+          width: 375,
+          height: 812,
+          deviceScaleFactor: 1,
+          mobile: false,
+        });
+        await sleep(200);
+        const r = await evaluate(
+          cdp,
+          `(() => ({
+            vw: window.innerWidth,
+            sw: document.documentElement.scrollWidth,
+            overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+          }))()`,
+        );
+        check(
+          `${label}: 375px 无横向溢出`,
+          !!r && !r.error && !r.overflow && r.vw === 375,
+          r && !r.error ? `视口=${r.vw} scrollWidth=${r.sw}` : JSON.stringify(r),
+        );
+      },
+      `窄屏溢出-${name}`,
+      { width: 375, height: 812 },
+    );
+  }
+
+  // ---- 页头滚动收起/放下（header-scroll.ts）----
+  // 「向下滚收起、向上滚放下」是典型的「改了样式但看不出坏了」：
+  // 类名加错/监听没绑/scrollY 阈值写反，页面照样能滚动，只是动效静默失效。
+  // 它又依赖 header 的 transition:persist（DOM 跨页复用）+ 页头带
+  // view-transition-name（独立成层），任何一处回归都可能让它不工作。
+  // 实测序列：y=0 初始(visible) → 下滚(隐藏) → 上滚(恢复) → 回顶(可见)。
+  await runPage(
+    `${BASE}/posts/blog-build-notes/`,
+    async (cdp, label) => {
+      const state = async () => {
+        const r = await evaluate(
+          cdp,
+          `(() => {
+            const h = document.querySelector('.site-header');
+            if (!h) return { error: 'no-header' };
+            const cs = getComputedStyle(h);
+            return {
+              hidden: h.classList.contains('header-hidden'),
+              transform: cs.transform,
+            };
+          })()`,
+        );
+        return r;
+      };
+
+      // 初始：页头可见，没有 header-hidden
+      const s0 = await state();
+      check(
+        `${label}: 页头初始可见（无 header-hidden）`,
+        !!s0 && !s0.error && s0.hidden === false,
+        s0 && !s0.error ? `hidden=${s0.hidden} t=${s0.transform}` : JSON.stringify(s0),
+      );
+
+      // 向下滚 → 收起
+      await evaluate(cdp, 'window.scrollTo(0, 600)');
+      await sleep(600);
+      const s1 = await state();
+      check(
+        `${label}: 向下滚后页头收起`,
+        !!s1 && !s1.error && s1.hidden === true,
+        s1 && !s1.error ? `hidden=${s1.hidden} t=${s1.transform}` : JSON.stringify(s1),
+      );
+
+      // 向上滚 → 恢复
+      // ⚠️ 前置：只有在「刚才确实收起了」时，'恢复' 才有意义 ——
+      // 否则脚本失效时这一条会永远 PASS（页头本来就可见）。
+      // 判据里带上 s1.hidden，让这条断言依赖上一步的真实状态。
+      await evaluate(cdp, 'window.scrollTo(0, 300)');
+      await sleep(600);
+      const s2 = await state();
+      check(
+        `${label}: 向上滚后页头恢复`,
+        !!s2 && !s2.error && !!s1 && !s1.error && s1.hidden === true && s2.hidden === false,
+        s2 && !s2.error ? `hidden=${s2.hidden}（前置 s1.hidden=${s1 && s1.hidden}）` : JSON.stringify(s2),
+      );
+
+      // 回到顶部 → 必然可见（即使上次是「向下」的方向）
+      await evaluate(cdp, 'window.scrollTo(0, 0)');
+      await sleep(600);
+      const s3 = await state();
+      check(
+        `${label}: 回到顶部页头可见`,
+        !!s3 && !s3.error && s3.hidden === false,
+        s3 && !s3.error ? `hidden=${s3.hidden} t=${s3.transform}` : JSON.stringify(s3),
+      );
+
+      // 清理：回到顶部，避免污染后续用例
+      await evaluate(cdp, 'window.scrollTo(0, 0)');
+      await sleep(300);
+    },
+    '页头滚动收起',
+  );
+
+  // ---- 正文图片加载淡入（.prose img 的 img-fade-in 关键帧）----
+  // 图片是懒加载的，加载完直接出现显得突兀。这条断言只验证「动画已挂上」，
+  // 不验证它是否真的在 load 时触发（后者依赖网络时序，不稳）。
+  // 动画名写错或 animation 被别处覆盖 → 这一条会红。
+  await runPage(
+    `${BASE}/posts/backup-habit/`,
+    async (cdp, label) => {
+      const r = await evaluate(
+        cdp,
+        `(() => {
+          const img = document.querySelector('.prose img');
+          if (!img) return { error: 'no-img' };
+          const cs = getComputedStyle(img);
+          return {
+            anim: cs.animationName,
+            dur: cs.animationDuration,
+            opacity: cs.opacity,
+          };
+        })()`,
+      );
+      check(
+        `${label}: 正文图片挂上淡入动画`,
+        !!r && !r.error && r.anim === 'img-fade-in',
+        r && !r.error ? `animation-name=${r.anim} dur=${r.dur}` : JSON.stringify(r),
+      );
+      check(
+        `${label}: 图片淡入后不透明度为 1`,
+        !!r && !r.error && r.opacity === '1',
+        r && !r.error ? `opacity=${r.opacity}` : JSON.stringify(r),
+      );
+    },
+    '图片淡入',
+  );
+
+  // ---- 移动端顶部阅读进度条（≤1079.98px）----
+  // 桌面端的阅读进度是目录左侧的竖线；窄屏目录收进抽屉（visibility:hidden）
+  // 之后完全没有进度指示 —— 这条横线补上它。验证三件事：
+  //   1. 390 宽下 .scroll-progress 显示、高 2px
+  //   2. 滚动后 scaleX 跟着变（不是静态的）
+  //   3. 1440 宽下隐藏（桌面用桌面进度线，不重复）
+  await runPage(
+    `${BASE}/posts/blog-build-notes/`,
+    async (cdp, label) => {
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: 390,
+        height: 844,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
+      await sleep(400);
+      await evaluate(cdp, 'window.scrollTo(0, 700)');
+      await sleep(500);
+      const r = await evaluate(
+        cdp,
+        `(() => {
+          const p = document.querySelector('.scroll-progress');
+          const b = document.querySelector('.scroll-progress-bar');
+          if (!p || !b) return { error: 'missing' };
+          const cs = getComputedStyle(p);
+          const bs = getComputedStyle(b);
+          const rect = p.getBoundingClientRect();
+          // scaleX 从 transform 矩阵里取（matrix(a,b,c,d,e,f) 的 a）
+          const m = bs.transform.match(/matrix\\(([-\\d.]+)/);
+          return {
+            display: cs.display,
+            height: Math.round(rect.height),
+            top: Math.round(rect.top),
+            scaleX: m ? parseFloat(m[1]) : null,
+          };
+        })()`,
+      );
+      check(
+        `${label}: 390 宽显示移动端进度条`,
+        !!r && !r.error && r.display !== 'none' && r.height === 2,
+        r && !r.error ? `display=${r.display} height=${r.height}` : JSON.stringify(r),
+      );
+      check(
+        `${label}: 滚动后进度条 scaleX 跟随`,
+        !!r && !r.error && typeof r.scaleX === 'number' && r.scaleX > 0 && r.scaleX <= 1,
+        r && !r.error ? `scaleX=${r.scaleX}` : JSON.stringify(r),
+      );
+
+      // 1440 宽下应隐藏
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: 1440,
+        height: 900,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
+      await sleep(400);
+      const r2 = await evaluate(
+        cdp,
+        `(() => {
+          const p = document.querySelector('.scroll-progress');
+          return { display: p ? getComputedStyle(p).display : 'missing' };
+        })()`,
+      );
+      check(
+        `${label}: 1440 宽隐藏移动端进度条`,
+        !!r2 && r2.display === 'none',
+        JSON.stringify(r2),
+      );
+    },
+    '移动进度条',
+  );
 }
+

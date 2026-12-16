@@ -140,6 +140,20 @@
   --space-12: 3rem;
   --space-16: 4rem;
   --space-24: 6rem;
+
+  /* ---- 动效：交互反馈的缓动 ----
+     此前 39 处 hover/focus/active 过渡各自写 `0.15s ease`（CSS 默认曲线
+     cubic-bezier(0.25, 0.1, 0.25, 1)）。默认 ease 的进度是「先猛冲、再拖尾」：
+     t=50% 已走完 80% —— 对 0.15s 的 hover 反馈来说，最后那一段尾巴是白等的。
+     换成 ease-out 型（起步快、收尾缓）：t=10% 就走完 25%，鼠标一碰到元素
+     颜色立刻有响应。曲线取自 open-props 的 --ease-out-3：
+     cubic-bezier(0, 0, .3, 1)，一个被广泛使用、经过验证的开源令牌。
+
+     只服务交互反馈。页面切换（View Transitions）已有自己考据过的
+     --vt-out-ease / --vt-in-ease（effects.css），那两条是 CDP 逐帧实测后
+     选的，不归这里管、也不要拿来替换。 */
+  --ease-ui: cubic-bezier(0, 0, 0.3, 1);
+  --dur-ui: 0.15s;
 }
 
 .dark {
@@ -218,7 +232,7 @@ body {
   line-height: 1.7;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  transition: background-color 0.25s ease, color 0.25s ease;
+  transition: background-color 0.25s var(--ease-ui), color 0.25s var(--ease-ui);
 }
 
 /* 中文排版：段落避免末行孤字；中英混排时允许长词/URL 断行不溢出 */
@@ -268,7 +282,7 @@ a {
   font-size: var(--text-sm);
   text-decoration: none;
   box-shadow: var(--shadow-focus);
-  transition: transform 0.15s ease;
+  transition: transform var(--dur-ui) var(--ease-ui);
 }
 .skip-link:focus,
 .skip-link:focus-visible {

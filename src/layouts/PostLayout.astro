@@ -111,6 +111,12 @@ const jsonLd = {
 >
   <script type="application/ld+json" is:inline set:html={safeJsonLd(jsonLd)} slot="ld" />
   <article class="post">
+    {/* 移动端顶部阅读进度条：桌面靠桌面目录左侧的竖向进度线，
+        窄屏下目录收进抽屉（默认 visibility:hidden）→ 进度完全不可见。
+        这条细横线补上：只在 ≤1079.98px 显示，粘在页头下方。 */}
+    <div class="scroll-progress" aria-hidden="true">
+      <span class="scroll-progress-bar"></span>
+    </div>
     <header class="post-header reveal">
       <div class="post-topline">
         <button

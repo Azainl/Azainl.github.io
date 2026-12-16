@@ -52,7 +52,7 @@
   padding: 0.15rem 0.5rem;
   border-radius: var(--radius);
   color: var(--ink-2);
-  transition: color 0.15s ease, background-color 0.15s ease;
+  transition: color var(--dur-ui) var(--ease-ui), background-color var(--dur-ui) var(--ease-ui);
 }
 
 .footer-links a:hover {
@@ -143,7 +143,7 @@
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color var(--dur-ui) var(--ease-ui), box-shadow var(--dur-ui) var(--ease-ui);
 }
 
 .not-found-input::placeholder {
@@ -167,7 +167,7 @@
   border: 1px solid var(--accent);
   border-radius: var(--radius);
   cursor: pointer;
-  transition: opacity 0.15s ease;
+  transition: opacity var(--dur-ui) var(--ease-ui);
 }
 
 .not-found-submit:hover {
@@ -214,7 +214,7 @@
   color: var(--ink);
   font-weight: 550;
   text-underline-offset: 3px;
-  transition: color 0.15s ease;
+  transition: color var(--dur-ui) var(--ease-ui);
 }
 
 .not-found-list a:hover {
@@ -254,8 +254,8 @@
   background: var(--surface);
   color: var(--ink);
   font-weight: 550;
-  transition: color 0.15s ease, border-color 0.15s ease,
-    background-color 0.15s ease;
+  transition: color var(--dur-ui) var(--ease-ui), border-color var(--dur-ui) var(--ease-ui),
+    background-color var(--dur-ui) var(--ease-ui);
 }
 
 .not-found-pages a:hover {

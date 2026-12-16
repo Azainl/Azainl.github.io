@@ -43,7 +43,7 @@ svg[data-icon] {
   border: 0;
   border-bottom: 1px solid var(--line-strong);
   border-radius: 0;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color var(--dur-ui) var(--ease-ui), box-shadow var(--dur-ui) var(--ease-ui);
 }
 
 .search-input::placeholder {
@@ -72,7 +72,7 @@ svg[data-icon] {
   color: var(--ink-3);
   font-size: var(--text-base);
   cursor: pointer;
-  transition: color 0.15s ease, background-color 0.15s ease;
+  transition: color var(--dur-ui) var(--ease-ui), background-color var(--dur-ui) var(--ease-ui);
 }
 
 .search-clear.visible {
