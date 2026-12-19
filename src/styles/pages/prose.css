@@ -40,6 +40,37 @@
   font-size: 0.78em;
 }
 
+/* 从目录点进来时，标题就是锚点（:target）。原先跳转到位后标题毫无反应，
+   读者得自己重新找到落点。给一个「纸面被轻刷一下」的反馈：
+   一块极淡的朱砂底从标题文字背后亮起、停一下再褪回透明。
+   只动 background-color；横向用负 margin + 等量 padding 让底色比文字
+   略宽出一点「呼吸」，纵向不动（不产生布局位移）。
+   （::before 已经是 § 记号，不能复用来做这个。） */
+.prose h2:target,
+.prose h3:target {
+  margin-left: calc(var(--space-3) * -1);
+  margin-right: calc(var(--space-3) * -1);
+  padding-left: var(--space-3);
+  padding-right: var(--space-3);
+  border-radius: var(--radius);
+  animation: heading-hit 0.9s var(--ease-ui) both;
+}
+
+@keyframes heading-hit {
+  0% {
+    background-color: transparent;
+  }
+  18% {
+    background-color: var(--accent-soft);
+  }
+  60% {
+    background-color: var(--accent-soft);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
 .prose h3 {
   font-family: var(--font-serif);
   font-size: var(--text-h3);

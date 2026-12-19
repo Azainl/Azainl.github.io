@@ -72,11 +72,28 @@ svg[data-icon] {
   color: var(--ink-3);
   font-size: var(--text-base);
   cursor: pointer;
-  transition: color var(--dur-ui) var(--ease-ui), background-color var(--dur-ui) var(--ease-ui);
+  transition: color var(--dur-ui) var(--ease-ui), background-color var(--dur-ui) var(--ease-ui),
+    transform var(--dur-ui) var(--ease-ui);
 }
 
 .search-clear.visible {
   display: inline-flex;
+  /* 清空按钮随输入出现：从略小 + 透明淡入，避免「咔」地冒出来。
+     fill-mode 用 backwards 而不是 both：both 会让 keyframes 终态永久压住
+     transform，导致 :active 的 scale(0.88) 永远不生效（实测）。backwards
+     在动画结束后回落到基础的 translateY(-50%)，按压反馈就能接管。 */
+  animation: clear-in 0.18s var(--ease-ui) backwards;
+}
+
+@keyframes clear-in {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
+  }
 }
 
 .search-clear:hover {
@@ -84,17 +101,38 @@ svg[data-icon] {
   background: var(--bg-soft);
 }
 
+.search-clear:active {
+  /* 保留 translateY(-50%) 的垂直居中，再略缩小一点给按压反馈 */
+  transform: translateY(-50%) scale(0.88);
+}
+
 .search-meta {
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   color: var(--ink-3);
   margin: 0 0 1.25rem;
+  /* 状态区与计数随 hidden 切换出现：给一次性淡入，不瞬跳 */
+  animation: search-status-in 0.26s var(--ease-ui) both;
 }
 
 /* 搜索的四种状态：载入中 / 待输入 / 无结果 / 出错 */
 .search-status {
   padding: var(--space-12) 0;
   color: var(--ink-2);
+  /* hidden → 显示时元素从 display:none 变 block，animation 自动重播 */
+  animation: search-status-in 0.26s var(--ease-ui) both;
+}
+
+/* 状态文字淡入上浮：从下方 6px 处轻轻落位 */
+@keyframes search-status-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .search-status p {
@@ -105,6 +143,27 @@ svg[data-icon] {
   color: var(--ink-3);
   font-size: var(--text-ui);
   margin-top: var(--space-1);
+}
+
+/* 搜索结果逐行入场：每次输入刷新列表，结果行不再「啪」地整块换掉，
+   而是从下方 8px 淡入，按 --i 每行错峰 28ms（前 10 行）。
+   只动 opacity/transform；fill-mode both 保证动画前也不闪。
+   用 animation 而非 transition：render() 是 replaceChildren 重建节点，
+   新节点一出现动画即播放，不需要类切换。 */
+.search-result-row {
+  animation: search-row-in 0.32s var(--ease-ui) both;
+  animation-delay: calc(min(var(--i, 0), 10) * 28ms);
+}
+
+@keyframes search-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* 搜索高亮：底与字都取令牌，且底色**不透明** ——

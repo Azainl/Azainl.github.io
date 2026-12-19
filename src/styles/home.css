@@ -77,6 +77,29 @@
   height: 9rem;
 }
 
+/* 月相呼吸：SVG 里的朱砂日/月（.moon-mark-sun）极慢地缩放。
+   它是刊物的「天象」装饰，一个 4s 的 ease-in-out 呼吸让版面有一处
+   微弱的活气，但慢到不抢读标题。只动 transform，不触发布局。
+   SVG 元素默认 transform-origin 是画布原点，必须设 fill-box 并以自身中心
+   为原点，否则缩放会把月推出原位。 */
+.masthead-moon .moon-mark-sun {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: moon-breathe 4.5s ease-in-out infinite;
+}
+
+@keyframes moon-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.94;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+}
+
 .masthead-chinese {
   margin-top: var(--space-2);
   font-family: var(--font-serif);
@@ -203,7 +226,8 @@
   /* 圆角 + 下边线同时存在时会画出一个"半截框"：线是直的、角是圆的。
      既然已经有 hover 底色作为点击反馈，下边线就不再需要。 */
   border-radius: var(--radius);
-  transition: color var(--dur-ui) var(--ease-ui), background-color var(--dur-ui) var(--ease-ui);
+  transition: color var(--dur-ui) var(--ease-ui), background-color var(--dur-ui) var(--ease-ui),
+    transform var(--dur-ui) var(--ease-ui);
 }
 
 .trail-list a::before {
@@ -219,6 +243,10 @@
   background: var(--bg-soft);
 }
 
+.trail-list a:active {
+  transform: scale(0.99);
+}
+
 .trail-name {
   flex: 1;
   font-family: var(--font-serif);
@@ -231,6 +259,9 @@
   font-variant-numeric: tabular-nums;
   color: var(--ink-3);
   flex: none;
+  /* 父链接 hover 时它跟标题一起转朱砂色；没有这条 transition，
+     颜色是硬切而不是跟着走完 0.15s —— 与全站软缓动不一致。 */
+  transition: color var(--dur-ui) var(--ease-ui);
 }
 
 .trail-list a:hover,
@@ -556,7 +587,10 @@
   background: var(--surface);
   color: var(--ink-2);
   transition: color var(--dur-ui) var(--ease-ui), border-color var(--dur-ui) var(--ease-ui),
-    background-color var(--dur-ui) var(--ease-ui);
+    background-color var(--dur-ui) var(--ease-ui), transform var(--dur-ui) var(--ease-ui);
+}
+.page-btn:active:not([aria-disabled="true"]) {
+  transform: scale(0.96);
 }
 
 .page-btn:hover:not([aria-disabled="true"]) {
@@ -589,7 +623,10 @@
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
   transition: color var(--dur-ui) var(--ease-ui), border-color var(--dur-ui) var(--ease-ui),
-    background-color var(--dur-ui) var(--ease-ui);
+    background-color var(--dur-ui) var(--ease-ui), transform var(--dur-ui) var(--ease-ui);
+}
+.page-number:active:not([aria-current="page"]) {
+  transform: scale(0.94);
 }
 
 .page-number:hover {

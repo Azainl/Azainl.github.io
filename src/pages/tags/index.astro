@@ -60,8 +60,8 @@ const jsonLd = {
   <div class="container reveal" style="padding-bottom: 5rem; --reveal-delay: 80ms">
     <ul class="tag-cloud">
       {
-        tags.map(([tag, count]) => (
-          <li>
+        tags.map(([tag, count], i) => (
+          <li style={`--i: ${i}`}>
             <a class="tag" href={url(`/tags/${tagSlug(tag)}/`)}>
               #{tag}<span class="count">{count}</span>
             </a>

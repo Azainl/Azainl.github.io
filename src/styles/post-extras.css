@@ -68,11 +68,15 @@
   color: var(--ink-2);
   font-size: var(--text-sm);
   cursor: pointer;
-  transition: border-color var(--dur-ui) var(--ease-ui), color var(--dur-ui) var(--ease-ui);
+  transition: border-color var(--dur-ui) var(--ease-ui), color var(--dur-ui) var(--ease-ui),
+    transform var(--dur-ui) var(--ease-ui);
 }
 .toc-toggle:hover {
   border-color: var(--accent);
   color: var(--accent);
+}
+.toc-toggle:active {
+  transform: scale(0.96);
 }
 
 /* 移动端遮罩：点它收起抽屉，桌面端不渲染。
@@ -83,6 +87,31 @@
   inset: 0;
   background: var(--scrim);
   z-index: 30;
+  /* 遮罩跟抽屉一起淡入：抽屉 0.24s 滑出，遮罩若瞬间变暗，两个动作不同步。
+     用 animation（不是 transition）—— backdrop 的显隐由 hidden 属性驱动，
+     hidden 切换是 display 级变化，transition 触发不可靠。 */
+  animation: backdrop-in 0.24s var(--ease-ui) both;
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* 抽屉目录条目：从右侧 10px 处淡入落位，方向与抽屉滑入一致 */
+@keyframes toc-item-in {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* 遮罩只服务于窄屏抽屉。缺了下面这条，窄屏开抽屉后把窗口拉宽到
@@ -133,6 +162,20 @@
     transform: translateX(0);
     visibility: visible;
   }
+  /* 抽屉打开时，目录条目跟着从右侧逐条落位（与抽屉滑入同方向、稍后启动）。
+     只作用于打开态加上去的 animation：关抽屉时 animation 随 .open 移除，
+     不会反向播放拖慢收回。nth-child 给前 8 条递进延迟，之后共用同一档。 */
+  .toc-rail.open .toc-list li {
+    animation: toc-item-in 0.26s var(--ease-ui) both;
+  }
+  .toc-rail.open .toc-list li:nth-child(1) { animation-delay: 60ms; }
+  .toc-rail.open .toc-list li:nth-child(2) { animation-delay: 90ms; }
+  .toc-rail.open .toc-list li:nth-child(3) { animation-delay: 120ms; }
+  .toc-rail.open .toc-list li:nth-child(4) { animation-delay: 150ms; }
+  .toc-rail.open .toc-list li:nth-child(5) { animation-delay: 180ms; }
+  .toc-rail.open .toc-list li:nth-child(6) { animation-delay: 210ms; }
+  .toc-rail.open .toc-list li:nth-child(7) { animation-delay: 240ms; }
+  .toc-rail.open .toc-list li:nth-child(n + 8) { animation-delay: 270ms; }
   /* 抽屉打开时锁住背景滚动。
      JS 在 body 上加的 .toc-open 一直没有任何样式，于是抽屉盖住正文、
      用户却还能把背后的页面滚走（实测 390 宽下抽屉开着滚轮，y 0 → 500，
@@ -218,9 +261,10 @@
     background: var(--rule);
     /* 页头收起时（.site-header.header-hidden）把它升到视口顶：
        否则页头让出 61px 后，进度条还停在 60px 处，上方会空出一条缝。
-       :has() 在这个项目里已有先例（.post:has(> .toc-rail)、
-       html:has(body.toc-open)），跟随页头状态做联动一致。 */
-    transition: top 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
+       用 transform 位移而不是 transition: top —— 实测 Chrome 对
+       position:sticky 元素的 top 变化不做过渡（采样 120ms 已到终态），
+       top 是布局属性也触发布局；transform 走合成层、真的能平滑滑上去。 */
+    transition: transform 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
     /* 与页头同宽、贴左侧：它跟着 .post 的宽度走，不需额外定位 */
     margin: 0 calc(var(--gutter) * -1);
   }
@@ -233,9 +277,9 @@
     transition: transform 0.08s linear;
   }
 
-  /* 页头收起（向下滚）→ 进度条升到视口最顶，不留缝 */
+  /* 页头收起（向下滚）→ 进度条随页头上滑到视口最顶，与页头同速同曲线 */
   html:has(.site-header.header-hidden) .scroll-progress {
-    top: 0;
+    transform: translateY(calc(var(--header-h) * -1));
   }
 }
 
@@ -256,13 +300,34 @@
   gap: 0.1rem;
 }
 .toc-list a {
+  position: relative;
   display: block;
-  padding: 0.25rem 0;
+  padding: 0.25rem 0 0.25rem 0.55rem;
   color: var(--ink-3);
   text-decoration: none;
   font-size: var(--text-sm);
   line-height: 1.5;
   transition: color var(--dur-ui) var(--ease-ui);
+}
+/* 激活项左侧的朱砂细条：用 ::before 画而不是 border-left。
+   border 会改变盒宽（条目文字横向跳动）；伪元素绝对定位、不占布局，
+   并且能单独对 scaleY 做过渡 —— 从 0 长到 1 的细线是「读到哪了」的
+   空间提示，而不是硬切换颜色。 */
+.toc-list a::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.35rem;
+  bottom: 0.35rem;
+  width: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  transform: scaleY(0);
+  transform-origin: center;
+  opacity: 0;
+  transition:
+    transform 0.22s var(--ease-ui),
+    opacity var(--dur-ui) var(--ease-ui);
 }
 .toc-list a:hover {
   color: var(--ink);
@@ -270,6 +335,10 @@
 .toc-list a.active {
   color: var(--accent);
   font-weight: 600;
+}
+.toc-list a.active::before {
+  transform: scaleY(1);
+  opacity: 1;
 }
 .toc-depth-3 {
   padding-left: 0.9rem;
@@ -314,7 +383,31 @@
   color: var(--ink-2);
   cursor: pointer;
   transition: color var(--dur-ui) var(--ease-ui), border-color var(--dur-ui) var(--ease-ui),
-    background-color var(--dur-ui) var(--ease-ui);
+    background-color var(--dur-ui) var(--ease-ui), transform var(--dur-ui) var(--ease-ui);
+}
+/* 按下时轻微内缩：最小的按钮也给一个「收到了」的触觉反馈。
+   抬起后 0.15s 回到 1，不保留位移。 */
+.code-copy:active {
+  transform: scale(0.9);
+}
+/* 复制成功：图标从对勾弹回，0.3s 的轻弹性。
+   使用 transform 而非改变布局。 */
+.code-copy.copied svg {
+  animation: copy-pop 0.3s var(--ease-ui) both;
+}
+@keyframes copy-pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.4;
+  }
+  60% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 .code-copy svg {
   width: 15px;
@@ -348,6 +441,18 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    /* 错峰动画的 animation-delay 也必须归零：只压时长不压延迟的话，
+       404 页 / 标签索引 / 搜索结果 / 抽屉条目 / YearChart 柱子在
+       reduced-motion 下仍要等 0.3~0.6s 才出现（期间 opacity:0）——
+       对「减弱动效」的用户来说内容应当立即可见，不能有延迟空白。 */
+    animation-delay: 0ms !important;
+    transition-delay: 0ms !important;
+  }
+  /* 无限循环的装饰动画（月相呼吸）在 reduced-motion 下彻底停掉：
+     全局把时长压到 0.01ms 只是让它瞬间播完一帧，仍占着合成层；
+     这里显式 none 让它回到静止态。 */
+  .masthead-moon .moon-mark-sun {
+    animation: none !important;
   }
   .js .reveal {
     opacity: 1;

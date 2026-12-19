@@ -73,7 +73,8 @@ const summary = items.map((i) => `${i.label} ${i.count}${unit}`).join('，');
             <>
               {/* 轨道：始终画满整高，让读者看到「相对总量」而不是孤立的柱子 */}
               <rect x={x} y={PAD_TOP} width={BAR_W} height={H} rx="3" class="year-chart-track" />
-              <rect x={x} y={y} width={BAR_W} height={h} rx="3" class="year-chart-bar" />
+              {/* --i 供 CSS 错峰（animation-delay: calc(var(--i) * 30ms)） */ }
+              <rect x={x} y={y} width={BAR_W} height={h} rx="3" class="year-chart-bar" style={`--i: ${i}`} />
               <text x={x + BAR_W / 2} y={PAD_TOP + H + 14} text-anchor="middle" class="year-chart-label">
                 {item.label}
               </text>

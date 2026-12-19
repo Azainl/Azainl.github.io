@@ -1751,5 +1751,1307 @@ export async function runLayoutChecks({
     },
     '移动进度条',
   );
+
+  // ---- 交互动效回归（本次新增/优化的动画，防静默退化）----
+  // 这些动效的表现特性（动画名、缓动、时长）不会让功能报错，但改错一条
+  // 选择器或把 animation 写漏，界面就悄悄失去动效。全部用 computed style 钉住。
+
+  // ① 主题切换图标入场动画：浅色挂 icon-in-light，点击后深色挂 icon-in-dark
+  await runPage(
+    `${BASE}/posts/blog-build-notes/`,
+    async (cdp, label) => {
+      const initial = await evaluate(
+        cdp,
+        `(() => {
+          const sun = document.querySelector('.theme-toggle .icon-sun');
+          const moon = document.querySelector('.theme-toggle .icon-moon');
+          const cs = sun ? getComputedStyle(sun) : null;
+          const cm = moon ? getComputedStyle(moon) : null;
+          return {
+            theme: document.documentElement.dataset.theme,
+            sunAnim: cs ? cs.animationName : null,
+            moonAnim: cm ? cm.animationName : null,
+          };
+        })()`,
+      );
+      // 默认 prefers-color-scheme: light（runPage 显式设成 light）
+      check(
+        `${label}: 浅色主题图标挂 icon-in-light 入场动画`,
+        !!initial && initial.sunAnim === 'icon-in-light' && initial.moonAnim === 'none',
+        initial ? `sun=${initial.sunAnim} moon=${initial.moonAnim} theme=${initial.theme}` : JSON.stringify(initial),
+      );
+
+      // 点击切换主题：月亮应立刻挂上 icon-in-dark 入场动画
+      await evaluate(cdp, `document.getElementById('theme-toggle').click()`);
+      await sleep(90);
+      const toggled = await evaluate(
+        cdp,
+        `(() => {
+          const sun = document.querySelector('.theme-toggle .icon-sun');
+          const moon = document.querySelector('.theme-toggle .icon-moon');
+          const cs = sun ? getComputedStyle(sun) : null;
+          const cm = moon ? getComputedStyle(moon) : null;
+          return {
+            theme: document.documentElement.dataset.theme,
+            sunDisplay: cs ? cs.display : null,
+            moonDisplay: cm ? cm.display : null,
+            moonAnim: cm ? cm.animationName : null,
+            moonDur: cm ? cm.animationDuration : null,
+          };
+        })()`,
+      );
+      check(
+        `${label}: 切换到深色后月亮挂 icon-in-dark 入场动画`,
+        !!toggled &&
+          toggled.theme === 'dark' &&
+          toggled.sunDisplay === 'none' &&
+          toggled.moonDisplay !== 'none' &&
+          toggled.moonAnim === 'icon-in-dark',
+        toggled
+          ? `theme=${toggled.theme} sun=${toggled.sunDisplay} moon=${toggled.moonDisplay} anim=${toggled.moonAnim} dur=${toggled.moonDur}`
+          : JSON.stringify(toggled),
+      );
+
+      // 交互过渡已统一为 --ease-ui（cubic-bezier(0, 0, 0.3, 1)）且含 transform
+      // 切换主题后 340ms 内根节点处于 .theme-switching（全局颜色过渡会临时
+      // 覆盖各元素的 transition），要等它移除后才是按钮自己的过渡清单。
+      await sleep(420);
+      const trans = await evaluate(
+        cdp,
+        `(() => {
+          const cs = getComputedStyle(document.getElementById('theme-toggle'));
+          return { tf: cs.transitionTimingFunction, tp: cs.transitionProperty };
+        })()`,
+      );
+      check(
+        `${label}: 主题按钮过渡用交互缓动令牌并含 transform`,
+        !!trans &&
+          trans.tf.includes('cubic-bezier(0, 0, 0.3, 1)') &&
+          trans.tp.includes('transform'),
+        trans ? `tf=${trans.tf} tp=${trans.tp}` : JSON.stringify(trans),
+      );
+    },
+    '动效-主题图标',
+  );
+
+  // ② 目录激活项左侧朱砂细条（::before）展开动画
+  await runPage(
+    `${BASE}/posts/blog-build-notes/`,
+    async (cdp, label) => {
+      // IntersectionObserver 的观察区是视口 15%~30% 带（rootMargin -15%/-70%），
+      // 把目标标题精确放到 20% 处才会被判为 intersecting 并激活对应目录项。
+      await evaluate(
+        cdp,
+        `(() => {
+          const el = document.getElementById('主题切换');
+          if (!el) return;
+          const y = window.scrollY + el.getBoundingClientRect().top - window.innerHeight * 0.2;
+          window.scrollTo(0, y);
+        })()`,
+      );
+      await sleep(900);
+      const r = await evaluate(
+        cdp,
+        `(() => {
+          const a = document.querySelector('.toc-list a.active');
+          if (!a) return { active: false };
+          const cs = getComputedStyle(a, '::before');
+          return {
+            active: true,
+            width: cs.width,
+            opacity: cs.opacity,
+            transform: cs.transform,
+            transition: cs.transition,
+            padLeft: getComputedStyle(a).paddingLeft,
+          };
+        })()`,
+      );
+      // 激活项的 ::before 细条应当宽 2px、完全可见、scaleY 到 1
+      check(
+        `${label}: 目录激活项有左侧朱砂细条`,
+        !!r &&
+          r.active &&
+          r.width === '2px' &&
+          r.opacity === '1' &&
+          typeof r.transform === 'string' &&
+          !r.transform.includes('matrix(1, 0, 0, 0') &&
+          r.transition.includes('0.22s'),
+        r && r.active
+          ? `width=${r.width} opacity=${r.opacity} transform=${r.transform} transition=${r.transition}`
+          : JSON.stringify(r),
+      );
+    },
+    '动效-目录激活细条',
+  );
+
+  // ③ 复制按钮反馈：代码块对勾弹出、文末复制链接图标弹出（stub clipboard）
+  await runPage(
+    `${BASE}/posts/blog-build-notes/`,
+    async (cdp, label) => {
+      // 用 initScript 之外的办法 stub：CDP 里直接覆盖 navigator.clipboard
+      await evaluate(
+        cdp,
+        `(() => { try { Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => {} }, configurable: true }); } catch (e) {} })()`,
+      );
+      await evaluate(cdp, `(() => { const b = document.querySelector('.code-copy'); if (b) b.click(); })()`);
+      await sleep(90);
+      const code = await evaluate(
+        cdp,
+        `(() => {
+          const b = document.querySelector('.code-copy');
+          if (!b) return null;
+          const svg = b.querySelector('svg');
+          const sc = svg ? getComputedStyle(svg) : null;
+          const c = getComputedStyle(b);
+          return {
+            cls: b.className,
+            svgAnim: sc ? sc.animationName : null,
+            transform: c.transform,
+            transition: c.transition,
+          };
+        })()`,
+      );
+      check(
+        `${label}: 代码复制成功后图标弹一下且过渡含 transform`,
+        !!code &&
+          code.cls.includes('copied') &&
+          code.svgAnim === 'copy-pop' &&
+          code.transition.includes('transform'),
+        code ? `cls=${code.cls} anim=${code.svgAnim} transition=${code.transition}` : JSON.stringify(code),
+      );
+
+      // 文末复制链接按钮：copy() 是 async（await navigator.clipboard.writeText），
+      // 点击后必须等一拍（await sleep）再加 class —— 同步读会拿到点击前的旧状态。
+      const clicked = await evaluate(
+        cdp,
+        `(() => { const b = document.querySelector('[data-copy-link]'); if (!b) return false; b.click(); return true; })()`,
+      );
+      await sleep(120);
+      const post = await evaluate(
+        cdp,
+        `(() => {
+          const b = document.querySelector('[data-copy-link]');
+          if (!b) return null;
+          const svg = b.querySelector('svg');
+          const sc = svg ? getComputedStyle(svg) : null;
+          return { cls: b.className, label: b.textContent.trim(), svgAnim: sc ? sc.animationName : null };
+        })()`,
+      );
+      check(
+        `${label}: 文末复制链接成功后图标弹一下`,
+        !!clicked && !!post && post.cls.includes('copied') && post.svgAnim === 'copied-pop',
+        post ? `cls=${post.cls} label=${post.label} anim=${post.svgAnim}` : JSON.stringify(post),
+      );
+    },
+    '动效-复制按钮反馈',
+  );
+
+  // ④ 移动端目录遮罩淡入（与抽屉滑出同步，而非瞬间变暗）
+  await runPage(
+    `${BASE}/posts/blog-build-notes/`,
+    async (cdp, label) => {
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: 390,
+        height: 844,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
+      await sleep(400);
+      const r = await evaluate(
+        cdp,
+        `(() => {
+          const toggle = document.querySelector('.toc-toggle');
+          const backdrop = document.querySelector('.toc-backdrop');
+          if (!toggle || !backdrop) return { error: 'missing' };
+          toggle.click();
+          const cs = getComputedStyle(backdrop);
+          return {
+            backdropHidden: backdrop.hidden,
+            anim: cs.animationName,
+            dur: cs.animationDuration,
+          };
+        })()`,
+      );
+      check(
+        `${label}: 打开移动端抽屉时遮罩有淡入动画`,
+        !!r && !r.error && r.backdropHidden === false && r.anim === 'backdrop-in' && r.dur === '0.24s',
+        r && !r.error ? `anim=${r.anim} dur=${r.dur} hidden=${r.backdropHidden}` : JSON.stringify(r),
+      );
+    },
+    '动效-抽屉遮罩淡入',
+  );
+
+  // ⑤ 滚动入场 reveal：统一为新缓动（0.16, 0.84, 0.28, 1）与 0.5s
+  await runPage(
+    `${BASE}/posts/blog-build-notes/`,
+    async (cdp, label) => {
+      const r = await evaluate(
+        cdp,
+        `(() => {
+          // 首屏元素会被 reveal.ts 加 is-instant（transition:none），要取
+          // 滚动才进入视口的元素（无 is-instant）才能量到真实的入场过渡。
+          const el = [...document.querySelectorAll('.reveal')].find((n) => !n.classList.contains('is-instant'));
+          if (!el) return { error: 'missing-non-instant' };
+          const cs = getComputedStyle(el);
+          return { tf: cs.transitionTimingFunction, td: cs.transitionDuration };
+        })()`,
+      );
+      check(
+        `${label}: reveal 入场用新缓动且时长 0.5s`,
+        !!r && !r.error && r.tf.includes('cubic-bezier(0.16, 0.84, 0.28, 1)') && r.td.includes('0.5s'),
+        r && !r.error ? `tf=${r.tf} td=${r.td}` : JSON.stringify(r),
+      );
+    },
+    '动效-reveal 入场',
+  );
+
+  // ⑥ 页头导航下划线：入场/离场非对称（hover 侧 ease-out 入场，默认侧 ease-in 收回）
+  await runPage(
+    `${BASE}/`,
+    async (cdp, label) => {
+      const r = await evaluate(
+        cdp,
+        `(() => {
+          // 当前页链接（aria-current=page）的 ::after 常驻 scaleX(1)，走的是入场侧
+          // 曲线；要量离场（收回）方向，必须取非当前页的导航链接。
+          const a = [...document.querySelectorAll('.site-nav a')].find(
+            (n) => n.getAttribute('aria-current') !== 'page',
+          );
+          if (!a) return { error: 'missing-non-current' };
+          const cs = getComputedStyle(a, '::after');
+          return { tf: cs.transitionTimingFunction, td: cs.transitionDuration };
+        })()`,
+      );
+      // 默认（未 hover）时是离场方向 cubic-bezier(0.4, 0, 1, 1) / 0.16s
+      check(
+        `${label}: 导航下划线离场用 ease-in 且短于入场`,
+        !!r && !r.error && r.tf.includes('cubic-bezier(0.4, 0, 1, 1)') && r.td.includes('0.16s'),
+        r && !r.error ? `tf=${r.tf} td=${r.td}` : JSON.stringify(r),
+      );
+    },
+    '动效-导航下划线非对称',
+  );
+
+  // ⑦ YearChart 柱状图：逐根从底部长出（归档页）
+  //    入场动画 year-bar-grow 0.7s，每根柱子靠 --i 错峰 30ms。
+  //    断言动画名/时长/错峰延迟/变换原点 —— SVG 的 scaleY 必须以 fill-box 为箱、
+  //    以 bottom 为原点，否则柱子会从画布顶掉下来或整体错位。
+  await runPage(
+    `${BASE}/archive/`,
+    async (cdp, label) => {
+      const r = await evaluate(
+        cdp,
+        `(() => {
+          const bars = [...document.querySelectorAll('.year-chart-bar')];
+          if (!bars.length) return { error: 'no-bars' };
+          const sample = bars.slice(0, 4).map((b) => {
+            const cs = getComputedStyle(b);
+            return {
+              i: b.style.getPropertyValue('--i'),
+              anim: cs.animationName,
+              dur: cs.animationDuration,
+              delay: cs.animationDelay,
+              box: cs.transformBox,
+              origin: cs.transformOrigin,
+            };
+          });
+          return { count: bars.length, sample };
+        })()`,
+      );
+      const s = r && !r.error ? r.sample : [];
+      check(
+        `${label}: 柱状图每根柱子挂入场动画`,
+        !!r && !r.error && s.length > 0 && s.every((x) => x.anim === 'year-bar-grow' && x.dur === '0.7s'),
+        s.length ? s.map((x) => `i=${x.i} ${x.anim} ${x.dur} delay=${x.delay}`).join(' | ') : JSON.stringify(r),
+      );
+      check(
+        `${label}: 柱子以自身底部为原点缩放（fill-box/bottom）`,
+        !!r && !r.error && s.length > 0 && s.every((x) => x.box === 'fill-box' && /^\d+(\.\d+)?px \d+(\.\d+)?px$/.test(x.origin)),
+        s.length ? s.map((x) => `${x.box} ${x.origin}`).join(' | ') : JSON.stringify(r),
+      );
+      check(
+        `${label}: 逐根错峰延迟随 --i 递增（0 / 30ms / 60ms / 90ms）`,
+        !!r &&
+          !r.error &&
+          s.length >= 3 &&
+          s[0].delay === '0s' &&
+          s[1].delay === '0.03s' &&
+          s[2].delay === '0.06s',
+        s.length ? s.map((x) => `${x.i}->${x.delay}`).join(' | ') : JSON.stringify(r),
+      );
+    },
+    '动效-柱状图生长',
+  );
+
+  // ⑧ 首页月相呼吸：.masthead-moon .moon-mark-sun 极慢缩放（4.5s infinite）
+  //    并验证 prefers-reduced-motion 下彻底停下（animation: none）。
+  await runPage(
+    `${BASE}/`,
+    async (cdp, label) => {
+      const r = await evaluate(
+        cdp,
+        `(() => {
+          const el = document.querySelector('.masthead-moon .moon-mark-sun');
+          if (!el) return { error: 'missing-moon' };
+          const cs = getComputedStyle(el);
+          return {
+            anim: cs.animationName,
+            dur: cs.animationDuration,
+            iter: cs.animationIterationCount,
+            box: cs.transformBox,
+          };
+        })()`,
+      );
+      check(
+        `${label}: 月相挂 4.5s 无限呼吸动画`,
+        !!r && !r.error && r.anim === 'moon-breathe' && r.dur === '4.5s' && r.iter === 'infinite',
+        r && !r.error ? `anim=${r.anim} dur=${r.dur} iter=${r.iter} box=${r.box}` : JSON.stringify(r),
+      );
+      check(
+        `${label}: 月相以 fill-box 为缩放箱`,
+        !!r && !r.error && r.box === 'fill-box',
+        r && !r.error ? `box=${r.box}` : JSON.stringify(r),
+      );
+
+      // 开启 prefers-reduced-motion：呼吸必须停下（animation-name 变 none）
+      await cdp.send('Emulation.setEmulatedMedia', {
+        media: 'screen',
+        features: [
+          { name: 'prefers-color-scheme', value: 'light' },
+          { name: 'prefers-reduced-motion', value: 'reduce' },
+        ],
+      });
+      await sleep(250);
+      const reduced = await evaluate(
+        cdp,
+        `(() => {
+          const el = document.querySelector('.masthead-moon .moon-mark-sun');
+          const cs = getComputedStyle(el);
+          return { anim: cs.animationName, dur: cs.animationDuration };
+        })()`,
+      );
+      check(
+        `${label}: reduced-motion 下呼吸动画停止`,
+        !!reduced && reduced.anim === 'none',
+        reduced ? `anim=${reduced.anim} dur=${reduced.dur}` : JSON.stringify(reduced),
+      );
+    },
+    '动效-月相呼吸',
+  );
+
+  // ⑨ 首页阅读路线计数 .trail-count 的颜色过渡（hover 时跟标题一起变朱砂）
+  await runPage(
+    `${BASE}/`,
+    async (cdp, label) => {
+      const r = await evaluate(
+        cdp,
+        `(() => {
+          const el = document.querySelector('.trail-count');
+          if (!el) return { error: 'missing-trail-count' };
+          const cs = getComputedStyle(el);
+          return { tp: cs.transitionProperty, td: cs.transitionDuration };
+        })()`,
+      );
+      check(
+        `${label}: 阅读路线计数有颜色过渡`,
+        !!r && !r.error && r.tp.includes('color') && r.td.includes('0.15s'),
+        r && !r.error ? `tp=${r.tp} td=${r.td}` : JSON.stringify(r),
+      );
+    },
+    '动效-路线计数过渡',
+  );
+
+  // ⑩ 归档页年份锚点：点击后 :target 命中，标题分隔线做一次朱砂脉冲
+  //    断言 :target 规则确实挂了动画（target-line-pulse 0.65s），且最终回到普通分隔线。
+  await runPage(
+    `${BASE}/archive/`,
+    async (cdp, label) => {
+      // 模拟真实用户：点击年份锚点链接
+      const clicked = await evaluate(
+        cdp,
+        `(() => { const a = document.querySelector('.archive-year-link'); if (!a) return false; a.click(); return true; })()`,
+      );
+      await sleep(80);
+      const early = await evaluate(
+        cdp,
+        `(() => {
+          const y = document.querySelector('.archive-year:target');
+          if (!y) return { target: false };
+          const el = y.querySelector('.year-label');
+          const cs = el ? getComputedStyle(el, '::after') : null;
+          return {
+            target: true,
+            id: y.id,
+            anim: cs ? cs.animationName : null,
+            dur: cs ? cs.animationDuration : null,
+            hasAnimation: document.getAnimations
+              ? document.getAnimations().some((a) => a.animationName === 'target-line-pulse')
+              : null,
+          };
+        })()`,
+      );
+      check(
+        `${label}: 点击年份锚点后 :target 命中并触发分隔线脉冲`,
+        !!clicked &&
+          !!early &&
+          early.target === true &&
+          early.anim === 'target-line-pulse' &&
+          early.dur === '0.65s' &&
+          early.hasAnimation === true,
+        early ? `target=${early.target} id=${early.id} anim=${early.anim} dur=${early.dur} running=${early.hasAnimation}` : JSON.stringify(early),
+      );
+    },
+    '动效-锚点落点脉冲',
+  );
+
+  // ⑪ 正文标题锚点高亮：点击目录链接后 h2/h3:target 触发 heading-hit
+  //    0.9s 动画（accent-soft 底亮起再褪回），且负 margin 不得在 375px 造成溢出。
+  await runPage(
+    `${BASE}/posts/blog-build-notes/`,
+    async (cdp, label) => {
+      const clicked = await evaluate(
+        cdp,
+        `(() => {
+          const a = [...document.querySelectorAll('.toc-list a')].find((x) => x.textContent.trim() === '内容集合');
+          if (!a) return false;
+          a.click();
+          return true;
+        })()`,
+      );
+      await sleep(200);
+      const r = await evaluate(
+        cdp,
+        `(() => {
+          const h = document.querySelector('.prose h2:target, .prose h3:target');
+          if (!h) return { target: false };
+          const cs = getComputedStyle(h);
+          const anims = document.getAnimations
+            ? document.getAnimations().filter((a) => a.animationName === 'heading-hit').length
+            : null;
+          return {
+            target: true,
+            id: h.id,
+            anim: cs.animationName,
+            dur: cs.animationDuration,
+            bgPeak: cs.backgroundColor,
+            ml: cs.marginLeft,
+            pl: cs.paddingLeft,
+            anims,
+          };
+        })()`,
+      );
+      check(
+        `${label}: 点击目录项后正文标题 :target 触发高亮动画`,
+        !!clicked &&
+          !!r &&
+          r.target === true &&
+          r.anim === 'heading-hit' &&
+          r.dur === '0.9s' &&
+          r.anims >= 1,
+        r ? `target=${r.target} id=${r.id} anim=${r.anim} dur=${r.dur} bg=${r.bgPeak} running=${r.anims}` : JSON.stringify(r),
+      );
+
+      // 375px 窄屏：:target 的负 margin 不得造成横向溢出
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: 375,
+        height: 812,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
+      await sleep(300);
+      const narrow = await evaluate(
+        cdp,
+        `(() => ({
+          vw: innerWidth,
+          sw: document.documentElement.scrollWidth,
+          overflow: document.documentElement.scrollWidth > innerWidth + 1,
+        }))()`,
+      );
+      check(
+        `${label}: 标题高亮在 375px 不引入横向溢出`,
+        !!narrow && narrow.overflow === false,
+        narrow ? `视口=${narrow.vw} scrollWidth=${narrow.sw}` : JSON.stringify(narrow),
+      );
+    },
+    '动效-正文标题锚点高亮',
+  );
+
+  // ⑫ 搜索结果逐行入场：每次输入刷新列表时，结果行按 --i 错峰淡入上浮
+  //    （search-row-in 0.32s，延迟 min(--i,10) * 28ms）。
+  await runPage(
+    `${BASE}/search/`,
+    async (cdp, label) => {
+      await sleep(600);
+      await evaluate(
+        cdp,
+        `(() => {
+          const input = document.getElementById('search-input');
+          input.value = '阅读';
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        })()`,
+      );
+      await sleep(220);
+      const r = await evaluate(
+        cdp,
+        `(() => {
+          const rows = [...document.querySelectorAll('.search-result-row')];
+          if (!rows.length) return { error: 'no-rows' };
+          const sample = rows.slice(0, 4).map((row) => {
+            const cs = getComputedStyle(row);
+            return {
+              i: row.style.getPropertyValue('--i'),
+              anim: cs.animationName,
+              dur: cs.animationDuration,
+              delay: cs.animationDelay,
+            };
+          });
+          return { count: rows.length, sample };
+        })()`,
+      );
+      const s = r && !r.error ? r.sample : [];
+      check(
+        `${label}: 搜索结果行挂逐行入场动画`,
+        !!r && !r.error && s.length >= 3 && s.every((x) => x.anim === 'search-row-in' && x.dur === '0.32s'),
+        s.length ? s.map((x) => `i=${x.i} ${x.anim} ${x.dur}`).join(' | ') : JSON.stringify(r),
+      );
+      check(
+        `${label}: 结果行延迟按 --i 错峰（0 / 0.028s / 0.056s）`,
+        !!r && !r.error && s.length >= 3 && s[0].delay === '0s' && s[1].delay === '0.028s' && s[2].delay === '0.056s',
+        s.length ? s.map((x) => `${x.i}->${x.delay}`).join(' | ') : JSON.stringify(r),
+      );
+    },
+    '动效-搜索结果逐行入场',
+  );
+
+  // ⑬ 移动端目录抽屉：打开时目录条目逐条从右落位（toc-item-in 0.26s，
+  //    延迟 60/90/120/150/180ms 递进）；关闭后动画随 .open 移除，不反向拖慢收回。
+  await runPage(
+    `${BASE}/posts/blog-build-notes/`,
+    async (cdp, label) => {
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: 390,
+        height: 844,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
+      await sleep(400);
+      const opened = await evaluate(
+        cdp,
+        `(() => {
+          const toggle = document.querySelector('.toc-toggle');
+          if (!toggle) return { error: 'no-toggle' };
+          toggle.click();
+          const lis = [...document.querySelectorAll('.toc-rail.open .toc-list li')];
+          if (!lis.length) return { error: 'no-items' };
+          return {
+            count: lis.length,
+            sample: lis.slice(0, 4).map((li) => {
+              const cs = getComputedStyle(li);
+              return { anim: cs.animationName, dur: cs.animationDuration, delay: cs.animationDelay };
+            }),
+          };
+        })()`,
+      );
+      const s = opened && !opened.error ? opened.sample : [];
+      check(
+        `${label}: 打开抽屉时目录条目挂逐条入场动画`,
+        !!opened &&
+          !opened.error &&
+          s.length >= 3 &&
+          s.every((x) => x.anim === 'toc-item-in' && x.dur === '0.26s'),
+        s.length ? s.map((x) => `${x.anim} ${x.dur} delay=${x.delay}`).join(' | ') : JSON.stringify(opened),
+      );
+      check(
+        `${label}: 条目延迟按序递进（0.06s / 0.09s / 0.12s / 0.15s）`,
+        !!opened &&
+          !opened.error &&
+          s.length >= 4 &&
+          s[0].delay === '0.06s' &&
+          s[1].delay === '0.09s' &&
+          s[2].delay === '0.12s' &&
+          s[3].delay === '0.15s',
+        s.length ? s.map((x) => x.delay).join(' / ') : JSON.stringify(opened),
+      );
+
+      // 关闭抽屉后动画停用，不拖慢收回
+      await evaluate(cdp, `document.querySelector('.toc-toggle').click()`);
+      await sleep(350);
+      const closed = await evaluate(
+        cdp,
+        `(() => {
+          const rail = document.querySelector('.toc-rail');
+          const li = document.querySelector('.toc-list li');
+          const cs = li ? getComputedStyle(li) : null;
+          return { open: rail ? rail.classList.contains('open') : null, anim: cs ? cs.animationName : null };
+        })()`,
+      );
+      check(
+        `${label}: 关闭抽屉后条目动画停用`,
+        !!closed && closed.open === false && closed.anim === 'none',
+        closed ? `open=${closed.open} anim=${closed.anim}` : JSON.stringify(closed),
+      );
+    },
+    '动效-抽屉条目逐条入场',
+  );
+
+  // ⑭ 主题切换全站颜色过渡：applyTheme 期间给 <html> 加 .theme-switching，
+  //    让页头/卡片/代码块等一起平滑过渡（此前只有 body 渐变，其余瞬切），
+  //    约 340ms 后自动移除，恢复各元素原来的 transition（如页头的 transform）。
+  await runPage(
+    `${BASE}/posts/blog-build-notes/`,
+    async (cdp, label) => {
+      // 初始为浅色（runPage 默认 prefers-color-scheme: light）
+      const before = await evaluate(
+        cdp,
+        `(() => {
+          const root = document.documentElement;
+          const h = document.querySelector('.site-header');
+          return {
+            theme: root.dataset.theme,
+            switching: root.classList.contains('theme-switching'),
+            headerBg: h ? getComputedStyle(h).backgroundColor : null,
+          };
+        })()`,
+      );
+      check(
+        `${label}: 初始浅色无过渡类`,
+        !!before && before.theme === 'light' && before.switching === false,
+        before ? `theme=${before.theme} switching=${before.switching} bg=${before.headerBg}` : JSON.stringify(before),
+      );
+
+      // 点击切换主题 → 立即进入 theme-switching，页头在颜色过渡中
+      await evaluate(cdp, `document.getElementById('theme-toggle').click()`);
+      await sleep(80);
+      const mid = await evaluate(
+        cdp,
+        `(() => {
+          const root = document.documentElement;
+          const h = document.querySelector('.site-header');
+          const cs = h ? getComputedStyle(h) : null;
+          return {
+            theme: root.dataset.theme,
+            switching: root.classList.contains('theme-switching'),
+            headerBg: cs ? cs.backgroundColor : null,
+            headerTransition: cs ? cs.transition : null,
+          };
+        })()`,
+      );
+      check(
+        `${label}: 切换主题期间挂上 theme-switching 并统一颜色过渡`,
+        !!mid &&
+          mid.theme === 'dark' &&
+          mid.switching === true &&
+          !!mid.headerTransition &&
+          mid.headerTransition.includes('background-color 0.3s') &&
+          mid.headerTransition.includes('cubic-bezier(0, 0, 0.3, 1)'),
+        mid ? `switching=${mid.switching} trans=${String(mid.headerTransition).slice(0, 80)} bg=${mid.headerBg}` : JSON.stringify(mid),
+      );
+      check(
+        `${label}: 页头背景色处于过渡中间态（非初态也非终态）`,
+        !!mid && !!before && mid.headerBg !== before.headerBg && mid.headerBg !== 'rgb(26, 22, 17)',
+        mid ? `bg=${mid.headerBg}（初 ${before && before.headerBg}）` : JSON.stringify(mid),
+      );
+
+      // 过渡结束后类被移除，页头恢复自己原本的 transition
+      await sleep(450);
+      const late = await evaluate(
+        cdp,
+        `(() => {
+          const root = document.documentElement;
+          const h = document.querySelector('.site-header');
+          const cs = h ? getComputedStyle(h) : null;
+          return {
+            switching: root.classList.contains('theme-switching'),
+            headerBg: cs ? cs.backgroundColor : null,
+            headerTransition: cs ? cs.transition : null,
+          };
+        })()`,
+      );
+      check(
+        `${label}: 过渡结束后移除类并恢复原过渡`,
+        !!late &&
+          late.switching === false &&
+          late.headerBg === 'rgb(26, 22, 17)' &&
+          !!late.headerTransition &&
+          late.headerTransition.includes('transform 0.28s'),
+        late ? `switching=${late.switching} bg=${late.headerBg} trans=${String(late.headerTransition).slice(0, 60)}` : JSON.stringify(late),
+      );
+    },
+    '动效-主题切换全站过渡',
+  );
+
+  // ⑮ 搜索弹层退场：Esc 关闭时先播 pop-out（0.14s）再收回；
+  //    ARIA 属性必须立即复位（不能等动画），动画结束后 .closing 自动摘除，
+  //    且快速「关→开」能正确重新出现。
+  await runPage(
+    `${BASE}/`,
+    async (cdp, label) => {
+      await evaluate(
+        cdp,
+        `(() => {
+          const input = document.querySelector('.header-search-input');
+          input.focus();
+          input.value = 'PowerShell';
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        })()`,
+      );
+      await sleep(500);
+      const opened = await evaluate(
+        cdp,
+        `(() => {
+          const p = document.querySelector('.search-popover');
+          const cs = getComputedStyle(p);
+          return { open: p.classList.contains('open'), display: cs.display, anim: cs.animationName };
+        })()`,
+      );
+      check(
+        `${label}: 输入后面板以 pop-in 打开`,
+        !!opened && opened.open === true && opened.display === 'block' && opened.anim === 'pop-in',
+        opened ? `open=${opened.open} display=${opened.display} anim=${opened.anim}` : JSON.stringify(opened),
+      );
+
+      // Esc 关闭：立即进入 closing 态，播 pop-out；ARIA 同步复位
+      await evaluate(
+        cdp,
+        `document.querySelector('.header-search-input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`,
+      );
+      await sleep(40);
+      const closing = await evaluate(
+        cdp,
+        `(() => {
+          const p = document.querySelector('.search-popover');
+          const cs = getComputedStyle(p);
+          const input = document.querySelector('.header-search-input');
+          return {
+            open: p.classList.contains('open'),
+            closing: p.classList.contains('closing'),
+            display: cs.display,
+            anim: cs.animationName,
+            opacity: parseFloat(cs.opacity),
+            expanded: input.getAttribute('aria-expanded'),
+            desc: input.getAttribute('aria-activedescendant'),
+            inert: p.inert === true,
+          };
+        })()`,
+      );
+      check(
+        `${label}: Esc 后进入 closing 态并播 pop-out（不瞬隐）`,
+        !!closing &&
+          closing.open === false &&
+          closing.closing === true &&
+          closing.display === 'block' &&
+          closing.anim === 'pop-out' &&
+          closing.opacity > 0 &&
+          closing.opacity < 1,
+        closing
+          ? `open=${closing.open} closing=${closing.closing} display=${closing.display} anim=${closing.anim} opacity=${closing.opacity}`
+          : JSON.stringify(closing),
+      );
+      check(
+        `${label}: 退场途中 ARIA 已立即复位`,
+        !!closing && closing.expanded === 'false' && closing.desc === null,
+        closing ? `expanded=${closing.expanded} desc=${closing.desc}` : JSON.stringify(closing),
+      );
+      // 退场中面板仍是 display:block；必须 inert，否则 Tab 会落进正在消失的弹层，
+      // 动画结束 display:none 后焦点掉回 BODY（本轮实测到的回归）。
+      check(
+        `${label}: 退场途中弹层 inert（不接收焦点）`,
+        !!closing && closing.inert === true,
+        closing ? `inert=${closing.inert}` : JSON.stringify(closing),
+      );
+
+      // 动画结束后自动收回：.closing 摘掉、display:none
+      // 等待时间 > 动画 0.14s 与兜底 0.22s，两条收尾路径都能被覆盖。
+      await sleep(360);
+      const done = await evaluate(
+        cdp,
+        `(() => {
+          const p = document.querySelector('.search-popover');
+          const cs = getComputedStyle(p);
+          return { closing: p.classList.contains('closing'), display: cs.display };
+        })()`,
+      );
+      check(
+        `${label}: 退场动画结束后面板收回（closing 摘除、display none）`,
+        !!done && done.closing === false && done.display === 'none',
+        done ? `closing=${done.closing} display=${done.display}` : JSON.stringify(done),
+      );
+
+      // 快速重开：在退场途中重新输入，面板应立刻以 pop-in 重新出现
+      await evaluate(
+        cdp,
+        `(() => {
+          const input = document.querySelector('.header-search-input');
+          input.value = 'PowerShell';
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        })()`,
+      );
+      await sleep(400);
+      const reopened = await evaluate(
+        cdp,
+        `(() => {
+          const p = document.querySelector('.search-popover');
+          const cs = getComputedStyle(p);
+          return { open: p.classList.contains('open'), closing: p.classList.contains('closing'), display: cs.display, anim: cs.animationName, inert: p.inert === true };
+        })()`,
+      );
+      check(
+        `${label}: 重开后面板正常显示且不带 closing`,
+        !!reopened && reopened.open === true && reopened.closing === false && reopened.display === 'block' && reopened.anim === 'pop-in',
+        reopened ? `open=${reopened.open} closing=${reopened.closing} display=${reopened.display} anim=${reopened.anim}` : JSON.stringify(reopened),
+      );
+      check(
+        `${label}: 重开后弹层解除 inert`,
+        !!reopened && reopened.inert === false,
+        reopened ? `inert=${reopened.inert}` : JSON.stringify(reopened),
+      );
+    },
+    '动效-搜索弹层退场',
+  );
+
+  // ⑯ 搜索状态区淡入：无结果/空状态/结果计数在 hidden → 显示时播 search-status-in 0.26s
+  await runPage(
+    `${BASE}/search/`,
+    async (cdp, label) => {
+      await sleep(500);
+      // 输入不存在的词 → 无结果状态出现
+      await evaluate(
+        cdp,
+        `(() => {
+          const i = document.getElementById('search-input');
+          i.value = 'zzzz-no-such-thing';
+          i.dispatchEvent(new Event('input', { bubbles: true }));
+        })()`,
+      );
+      await sleep(240);
+      const none = await evaluate(
+        cdp,
+        `(() => {
+          const el = document.getElementById('search-none');
+          const cs = getComputedStyle(el);
+          return { hidden: el.hidden, anim: cs.animationName, dur: cs.animationDuration, opacity: parseFloat(cs.opacity) };
+        })()`,
+      );
+      check(
+        `${label}: 无结果状态以 search-status-in 淡入`,
+        !!none && none.hidden === false && none.anim === 'search-status-in' && none.dur === '0.26s',
+        none ? `hidden=${none.hidden} anim=${none.anim} dur=${none.dur} opacity=${none.opacity}` : JSON.stringify(none),
+      );
+      check(
+        `${label}: 无结果状态处于淡入途中（opacity 0~1）`,
+        !!none && none.opacity > 0 && none.opacity < 1,
+        none ? `opacity=${none.opacity}` : JSON.stringify(none),
+      );
+
+      // 输入有效词 → 结果计数 search-meta 出现并淡入
+      await evaluate(
+        cdp,
+        `(() => {
+          const i = document.getElementById('search-input');
+          i.value = '阅读';
+          i.dispatchEvent(new Event('input', { bubbles: true }));
+        })()`,
+      );
+      await sleep(160);
+      const meta = await evaluate(
+        cdp,
+        `(() => {
+          const el = document.getElementById('search-meta');
+          const cs = getComputedStyle(el);
+          return { hidden: el.hidden, anim: cs.animationName, dur: cs.animationDuration, text: el.textContent };
+        })()`,
+      );
+      check(
+        `${label}: 结果计数出现并挂 search-status-in 动画`,
+        !!meta && meta.hidden === false && meta.anim === 'search-status-in' && meta.dur === '0.26s',
+        meta ? `hidden=${meta.hidden} anim=${meta.anim} dur=${meta.dur} text=${meta.text}` : JSON.stringify(meta),
+      );
+    },
+    '动效-搜索状态区淡入',
+  );
+
+  // ⑰ 标签总览页索引行逐行错峰入场：tag-row-in 0.34s，延迟 --i * 28ms
+  await runPage(
+    `${BASE}/tags/`,
+    async (cdp, label) => {
+      await sleep(400);
+      const r = await evaluate(
+        cdp,
+        `(() => {
+          const lis = [...document.querySelectorAll('.tag-cloud li')];
+          if (!lis.length) return { error: 'no-rows' };
+          return {
+            count: lis.length,
+            sample: lis.slice(0, 4).map((li) => {
+              const cs = getComputedStyle(li);
+              return {
+                i: li.style.getPropertyValue('--i'),
+                anim: cs.animationName,
+                dur: cs.animationDuration,
+                delay: cs.animationDelay,
+              };
+            }),
+          };
+        })()`,
+      );
+      const s = r && !r.error ? r.sample : [];
+      check(
+        `${label}: 标签索引行挂逐行入场动画`,
+        !!r && !r.error && r.count >= 8 && s.length >= 3 && s.every((x) => x.anim === 'tag-row-in' && x.dur === '0.34s'),
+        s.length ? s.map((x) => `i=${x.i} ${x.anim} ${x.dur}`).join(' | ') : JSON.stringify(r),
+      );
+      check(
+        `${label}: 标签行延迟按 --i 错峰（0 / 0.028s / 0.056s / 0.084s）`,
+        !!r &&
+          !r.error &&
+          s.length >= 4 &&
+          s[0].delay === '0s' &&
+          s[1].delay === '0.028s' &&
+          s[2].delay === '0.056s' &&
+          s[3].delay === '0.084s',
+        s.length ? s.map((x) => `${x.i}->${x.delay}`).join(' | ') : JSON.stringify(r),
+      );
+    },
+    '动效-标签索引逐行入场',
+  );
+
+  // ⑱ 搜索页题头与全站页面一样带 reveal 类（此前唯独搜索页漏了）
+  await runPage(
+    `${BASE}/search/`,
+    async (cdp, label) => {
+      const r = await evaluate(
+        cdp,
+        `(() => {
+          const head = document.querySelector('.page-head');
+          if (!head) return { error: 'missing-head' };
+          return { hasReveal: head.classList.contains('reveal'), isVisible: head.classList.contains('is-visible') };
+        })()`,
+      );
+      check(
+        `${label}: 搜索页题头带 reveal 类`,
+        !!r && !r.error && r.hasReveal === true,
+        r && !r.error ? `reveal=${r.hasReveal} visible=${r.isVisible}` : JSON.stringify(r),
+      );
+    },
+    '动效-搜索题头 reveal',
+  );
+
+  // ⑲ 404 页编排入场：标题、搜索、最近更新、标签、常用页按钮依次 nf-in
+  //    每条靠 --i 错峰；全部落定后 opacity 必须为 1（不能因动画卡在透明）。
+  await runPage(
+    `${BASE}/no-such-page/`,
+    async (cdp, label) => {
+      const r = await evaluate(
+        cdp,
+        `(() => {
+          const pick = (sel) => [...document.querySelectorAll(sel)].slice(0, 4).map((el) => {
+            const cs = getComputedStyle(el);
+            return {
+              anim: cs.animationName,
+              dur: cs.animationDuration,
+              delay: cs.animationDelay,
+              opacity: +parseFloat(cs.opacity).toFixed(3),
+            };
+          });
+          return {
+            h1: pick('.not-found > h1'),
+            search: pick('.not-found-search'),
+            recent: pick('.not-found-list li'),
+            tags: pick('.not-found-tags li'),
+            pages: pick('.not-found-pages a'),
+          };
+        })()`,
+      );
+      const all = [...(r.h1 || []), ...(r.search || []), ...(r.recent || []), ...(r.tags || []), ...(r.pages || [])];
+      check(
+        `${label}: 404 页各区块挂 nf-in 入场动画`,
+        all.length >= 10 && all.every((x) => x.anim === 'nf-in'),
+        `${all.length} 个元素: ${[...new Set(all.map((x) => x.anim))].join(',')}`,
+      );
+      check(
+        `${label}: 404 标题比最近更新先入场（延迟 0.07s < 0.3s）`,
+        !!r.h1?.[0] && r.h1[0].delay === '0.07s' && r.recent?.[0]?.delay === '0.3s' && r.pages?.[0]?.delay === '0.47s',
+        r.h1?.[0] ? `h1=${r.h1[0].delay} recent0=${r.recent[0].delay} page0=${r.pages[0].delay}` : JSON.stringify(r),
+      );
+      check(
+        `${label}: 最近更新行按 --i 逐条错峰（0.3s / 0.34s / 0.38s）`,
+        !!r.recent &&
+          r.recent.length >= 3 &&
+          r.recent[0].delay === '0.3s' &&
+          r.recent[1].delay === '0.34s' &&
+          r.recent[2].delay === '0.38s',
+        (r.recent || []).map((x) => x.delay).join(' / '),
+      );
+      check(
+        `${label}: 动画落定后所有区块 opacity 为 1`,
+        all.length >= 10 && all.every((x) => x.opacity === 1),
+        `minOpacity=${Math.min(...all.map((x) => x.opacity))}`,
+      );
+    },
+    '动效-404 页编排入场',
+  );
+
+  // ⑳ prefers-reduced-motion：错峰动画的 animation-delay 必须归零，
+  //    内容立即可见（不能因延迟期 opacity:0 而「晚半秒才出现」）。
+  //    覆盖 404 页、标签总览页与归档页柱状图三处带 --i 延迟的动画。
+  await runPage(
+    `${BASE}/no-such-page/`,
+    async (cdp, label) => {
+      // 在 fn 内切换 emulated media 为 reduce 并重载页面
+      await cdp.send('Emulation.setEmulatedMedia', {
+        media: 'screen',
+        features: [
+          { name: 'prefers-color-scheme', value: 'light' },
+          { name: 'prefers-reduced-motion', value: 'reduce' },
+        ],
+      });
+      await cdp.send('Page.reload');
+      await sleep(220);
+      const r = await evaluate(
+        cdp,
+        `(() => {
+          const pick = (sel) => [...document.querySelectorAll(sel)].slice(0, 3).map((el) => {
+            const cs = getComputedStyle(el);
+            return { delay: cs.animationDelay, dur: cs.animationDuration, opacity: parseFloat(cs.opacity) };
+          });
+          return { recent: pick('.not-found-list li'), pages: pick('.not-found-pages a[href]'), h1: pick('.not-found > h1') };
+        })()`,
+      );
+      const all = [...(r.recent || []), ...(r.pages || []), ...(r.h1 || [])];
+      check(
+        `${label}: reduced-motion 下错峰延迟归零`,
+        all.length >= 6 && all.every((x) => x.delay === '0s'),
+        all.map((x) => x.delay).join(','),
+      );
+      check(
+        `${label}: reduced-motion 下内容在 220ms 内已可见`,
+        all.length >= 6 && all.every((x) => x.opacity === 1),
+        `minOpacity=${Math.min(...all.map((x) => x.opacity))}`,
+      );
+    },
+    '动效-reduced-motion 归零(404)',
+  );
+
+  // ㉑ 移动端顶部进度条随页头收起：必须用 transform 过渡（真动画），
+  //    不是 transition: top —— 实测 Chrome 对 sticky 元素的 top 不做过渡，
+  //    120ms 就直接跳到终态。这里验证计算 transition 是 transform、并且
+  //    中途采样能拿到 0 与 -60 之间的中间值。
+  await runPage(
+    `${BASE}/posts/blog-build-notes/`,
+    async (cdp, label) => {
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: 390,
+        height: 844,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
+      await sleep(500);
+      const trans = await evaluate(
+        cdp,
+        `(() => {
+          const p = document.querySelector('.scroll-progress');
+          if (!p) return { error: 'missing' };
+          const cs = getComputedStyle(p);
+          return { transition: cs.transition, top: cs.top };
+        })()`,
+      );
+      check(
+        `${label}: 进度条过渡属性是 transform 而非 top`,
+        !!trans && !trans.error && trans.transition.includes('transform 0.28s') && !trans.transition.includes('top'),
+        trans && !trans.error ? `transition=${trans.transition}` : JSON.stringify(trans),
+      );
+
+      // 逐帧采样：滚下去触发 header-hidden，观察 transform 经过中间值
+      const frames = await evaluate(
+        cdp,
+        `(async () => {
+          const p = document.querySelector('.scroll-progress');
+          const out = [];
+          const t0 = performance.now();
+          window.scrollTo(0, 900);
+          await new Promise((r) => requestAnimationFrame(r));
+          for (let k = 0; k < 30; k += 1) {
+            const cs = getComputedStyle(p);
+            const m = cs.transform.match(/matrix\\(([^)]+)\\)/);
+            out.push({ t: Math.round(performance.now() - t0), m: m ? m[1] : cs.transform });
+            await new Promise((r) => requestAnimationFrame(r));
+          }
+          return out;
+        })()`,
+      );
+      const nums = (frames || [])
+        .map((f) => {
+          const parts = String(f.m).split(',').map((s) => parseFloat(s));
+          return parts.length >= 6 ? parts[5] : null;
+        })
+        .filter((v) => typeof v === 'number');
+      const mid = nums.filter((v) => v < -1 && v > -59);
+      check(
+        `${label}: 进度条 transform 有真实渐进过程（采样到中间值）`,
+        mid.length >= 2,
+        `采样 ${nums.length} 帧，中间值 ${mid.map((v) => v.toFixed(1)).slice(0, 6).join(', ')}，末值 ${nums.length ? nums[nums.length - 1].toFixed(1) : 'n/a'}`,
+      );
+    },
+    '动效-进度条随页头收起',
+  );
+
+  // ㉒ 归档页月份标题：挂 reveal 入场；滚动进入视口后
+  //    .month-label.reveal.is-visible::after 的细线从 scaleX(0) 展开到 1
+  //   （0.55s，延迟 0.12s）；首屏 is-instant 的直接是 1。
+  await runPage(
+    `${BASE}/archive/`,
+    async (cdp, label) => {
+      await sleep(600);
+      const initial = await evaluate(
+        cdp,
+        `(() => {
+          const ls = [...document.querySelectorAll('.month-label')];
+          if (!ls.length) return { error: 'no-month-labels' };
+          return {
+            count: ls.length,
+            withReveal: ls.filter((el) => el.classList.contains('reveal')).length,
+            firstAfter: getComputedStyle(ls[0], '::after').transform,
+          };
+        })()`,
+      );
+      check(
+        `${label}: 归档页月份标题全部挂 reveal`,
+        !!initial && !initial.error && initial.count >= 4 && initial.withReveal === initial.count,
+        initial ? `${initial.withReveal}/${initial.count} 带 reveal` : JSON.stringify(initial),
+      );
+      // 初始（未滚动）时，屏幕外的月份标题 ::after 是 scaleX(0)
+      const offscreen = await evaluate(
+        cdp,
+        `(() => {
+          const el = [...document.querySelectorAll('.month-label.reveal')].find((n) => !n.classList.contains('is-visible'));
+          if (!el) return null;
+          const cs = getComputedStyle(el, '::after');
+          return { transform: cs.transform, transition: cs.transition };
+        })()`,
+      );
+      check(
+        `${label}: 未进入视口的月份细线保持 scaleX(0) 且带展开过渡`,
+        !!offscreen &&
+          typeof offscreen.transform === 'string' &&
+          offscreen.transform.startsWith('matrix(0,') &&
+          offscreen.transition.includes('transform 0.55s'),
+        offscreen ? `tf=${offscreen.transform} tr=${offscreen.transition}` : '(no offscreen month label)',
+      );
+
+      // 滚到该月份标题附近 → is-visible → 过渡展开到 scaleX(1)
+      const target = await evaluate(
+        cdp,
+        `(() => {
+          const el = [...document.querySelectorAll('.month-label.reveal')].find((n) => !n.classList.contains('is-visible'));
+          if (!el) return null;
+          el.scrollIntoView({ block: 'center' });
+          return true;
+        })()`,
+      );
+      await sleep(900);
+      const after = await evaluate(
+        cdp,
+        `(() => {
+          const el = [...document.querySelectorAll('.month-label.reveal.is-visible')].pop();
+          if (!el) return null;
+          const cs = getComputedStyle(el, '::after');
+          return { tf: cs.transform, vis: el.classList.contains('is-visible') };
+        })()`,
+      );
+      check(
+        `${label}: 滚入视口后月份细线展开到 scaleX(1)`,
+        !!target && !!after && after.vis === true && after.tf.startsWith('matrix(1,'),
+        after ? `tf=${after.tf}` : JSON.stringify(after),
+      );
+    },
+    '动效-归档月份标题入场',
+  );
+
+  // ㉓ 页脚「随便看看」：hover 时虚线下划线渐变成朱砂色（需有 text-decoration-color 过渡）。
+  //    该过渡必须写在更具体的 .footer-links a 上（0,1,1 > 0,1,0），
+  //    只写在 .footer-random 会被覆盖 —— 本断言用 computed transition 钉住。
+  await runPage(
+    `${BASE}/`,
+    async (cdp, label) => {
+      const r = await evaluate(
+        cdp,
+        `(() => {
+          const el = document.querySelector('.footer-random');
+          if (!el) return { error: 'missing-footer-random' };
+          const cs = getComputedStyle(el);
+          return { tp: cs.transitionProperty, td: cs.transitionDuration };
+        })()`,
+      );
+      check(
+        `${label}: 页脚随机链接 hover 有下划线颜色过渡`,
+        !!r && !r.error && r.tp.includes('text-decoration-color') && r.td.includes('0.15s'),
+        r && !r.error ? `tp=${r.tp} td=${r.td}` : JSON.stringify(r),
+      );
+    },
+    '动效-页脚随机链接过渡',
+  );
+
+  // ㉔ 页头字标 .wordmark hover：i 点上的「月亮」(.wordmark-i::after) 轻微放大
+  //    并加深柔光（此前字标没有任何 hover 反馈）。用 CDP 真派发鼠标移动触发 :hover。
+  await runPage(
+    `${BASE}/`,
+    async (cdp, label) => {
+      const read = () =>
+        evaluate(
+          cdp,
+          `(() => {
+            const el = document.querySelector('.wordmark-i');
+            if (!el) return { error: 'missing-wordmark' };
+            const cs = getComputedStyle(el, '::after');
+            return { transform: cs.transform, boxShadow: cs.boxShadow, transition: cs.transition };
+          })()`,
+        );
+      const before = await read();
+      check(
+        `${label}: 月亮默认为 translateX(-50%) 且带 transform 过渡`,
+        !!before &&
+          !before.error &&
+          before.transition.includes('transform 0.28s') &&
+          before.transition.includes('box-shadow 0.28s'),
+        before && !before.error ? `tf=${before.transform} tr=${before.transition}` : JSON.stringify(before),
+      );
+
+      const box = await evaluate(
+        cdp,
+        `(() => {
+          const b = document.querySelector('.wordmark');
+          if (!b) return null;
+          const r = b.getBoundingClientRect();
+          return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+        })()`,
+      );
+      if (box) {
+        await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: box.x, y: box.y });
+      }
+      await sleep(450);
+      const hovered = await read();
+      check(
+        `${label}: 悬停字标时月亮放大到 1.32 并加深柔光`,
+        !!hovered &&
+          !hovered.error &&
+          hovered.transform.includes('1.32') &&
+          // translateX(-50%) 必须仍在矩阵里（-2.2 左右），否则月亮会偏到 i 右侧
+          /matrix\(1\.32, 0, 0, 1\.32, -[\d.]+, 0\)/.test(hovered.transform) &&
+          hovered.boxShadow !== (before && before.boxShadow),
+        hovered && !hovered.error ? `tf=${hovered.transform} sh=${hovered.boxShadow}` : JSON.stringify(hovered),
+      );
+
+      // 移开鼠标后恢复
+      await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 720, y: 600 });
+      await sleep(450);
+      const after = await read();
+      check(
+        `${label}: 移开鼠标后月亮恢复原大小`,
+        !!after && !after.error && /matrix\(1, 0, 0, 1, -[\d.]+, 0\)/.test(after.transform),
+        after && !after.error ? `tf=${after.transform}` : JSON.stringify(after),
+      );
+    },
+    '动效-字标月亮悬停',
+  );
 }
 

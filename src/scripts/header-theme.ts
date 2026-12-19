@@ -65,13 +65,25 @@ function syncThemeColor(): void {
  * persist=false 只用于「跟随系统」的自动跟随：那时用户还没有显式选择，
  * 不能把系统值写进 localStorage，否则下一次系统换色就不再跟随了。
  */
+// 主题切换瞬间给根节点加过渡类：让全站颜色（背景、文字、边框、代码块、
+// 卡片）一起在 0.3s 内平滑过渡，而不是只有 body 在渐变、其余元素瞬切。
+// 定时器单独持有：连续点击时后一次会清掉前一次的定时器，避免类被提前移除。
+let themeSwitchTimer: number | undefined;
+
 function applyTheme(pref: ThemePref, persist = true): void {
   const root = document.documentElement;
+  // 先挂上过渡类再改主题，让颜色变化在同一帧开始过渡
+  root.classList.add('theme-switching');
   root.dataset.theme = pref;
   if (persist) localStorage.setItem('theme', pref);
   root.classList.toggle('dark', pref === 'dark');
   syncToggleLabel(pref);
   syncThemeColor();
+  window.clearTimeout(themeSwitchTimer);
+  themeSwitchTimer = window.setTimeout(
+    () => root.classList.remove('theme-switching'),
+    340,
+  );
 }
 
 // 系统主题监听只需要挂一次：MediaQueryList 不随页面切换重建，

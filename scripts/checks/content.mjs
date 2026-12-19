@@ -232,8 +232,10 @@ export async function runContentChecks({
           ids.every((y) => links.includes(y)),
         '锚点=' + ids.join(',') + ' 链接=' + links.join(','),
       );
-      // 月份分组标题数必须 > 0，否则分组循环整个空转（列表会变一条长龙）
-      const months = (archiveHtml.match(/class="month-label"/g) || []).length;
+      // 月份分组标题数必须 > 0，否则分组循环整个空转（列表会变一条长龙）。
+      // 匹配类名**前缀**而不是精确全等：标题还会带 reveal 等修饰类
+      // （与上面 post-row 用 [ "] 前缀匹配同一思路）。
+      const months = (archiveHtml.match(/class="month-label[ "]/g) || []).length;
       check('归档页按月分组', months > 0, months + ' 个月');
     }
   }

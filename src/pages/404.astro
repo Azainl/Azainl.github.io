@@ -54,8 +54,8 @@ const topTags = [...tagCounts.entries()]
       <h2 class="not-found-h2" id="not-found-recent">最近更新</h2>
       <ul class="not-found-list">
         {
-          recent.map((post) => (
-            <li>
+          recent.map((post, i) => (
+            <li style={`--i: ${i}`}>
               <a href={url(`/posts/${post.id}/`)}>{post.data.title}</a>
               <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
             </li>
@@ -68,8 +68,8 @@ const topTags = [...tagCounts.entries()]
       <h2 class="not-found-h2" id="not-found-tags">按标签找</h2>
       <ul class="not-found-tags">
         {
-          topTags.map(([name, count]) => (
-            <li>
+          topTags.map(([name, count], i) => (
+            <li style={`--i: ${i}`}>
               <a class="tag" href={url(`/tags/${tagSlug(name)}/`)}>
                 {name}
                 <span class="count">{count}</span>
@@ -81,10 +81,14 @@ const topTags = [...tagCounts.entries()]
     </section>
 
     <nav class="not-found-pages" aria-label="常用页面">
-      <a href={url('/')}>回到首页</a>
-      <a href={url('/archive/')}>归档</a>
-      <a href={url('/tags/')}>全部标签</a>
-      <a href={url('/about/')}>关于</a>
+      {[
+        { href: url('/'), label: '回到首页' },
+        { href: url('/archive/'), label: '归档' },
+        { href: url('/tags/'), label: '全部标签' },
+        { href: url('/about/'), label: '关于' },
+      ].map((link, i) => (
+        <a href={link.href} style={`--i: ${i}`}>{link.label}</a>
+      ))}
     </nav>
   </div>
 </BaseLayout>

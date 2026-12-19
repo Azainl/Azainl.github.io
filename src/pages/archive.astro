@@ -158,7 +158,9 @@ const jsonLd = {
           <h2 class="year-label reveal">{y.year}</h2>
           {y.months.map((m) => (
             <div class="month-group">
-              <h3 class="month-label">{m.month} 月</h3>
+              {/* 与年份标题同挂 reveal：滚动进入视口时月份小标题也浮入，
+                  其右侧细线在 is-visible 后从短展开到整行（见 post.css）。 */}
+              <h3 class="month-label reveal">{m.month} 月</h3>
               <ol class="post-list">
                 {m.posts.map((post) => (
                   <li class="post-row">

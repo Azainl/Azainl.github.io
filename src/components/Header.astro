@@ -219,8 +219,55 @@ const links = [
       });
     }
 
+    // 退场结束（或被取消）时收尾：摘掉 .closing，让面板回到 display:none。
+    // 持有句柄：重复关闭/重新打开时先摘旧的监听/定时器，避免叠加。
+    let endClose: ((event?: Event) => void) | undefined;
+    let closeFallback: number | undefined;
+    function finishClose() {
+      if (endClose) {
+        popover.removeEventListener('animationend', endClose);
+        popover.removeEventListener('animationcancel', endClose);
+      }
+      endClose = undefined;
+      if (closeFallback) {
+        window.clearTimeout(closeFallback);
+        closeFallback = undefined;
+      }
+      popover.classList.remove('closing');
+      // 退出 / 重新打开都要清掉 inert，否则面板虽显示却无法聚焦/点击
+      popover.inert = false;
+    }
+
     function closePopover() {
+      if (!popover.classList.contains('open')) {
+        // 已关闭或无内容：不做退场动画，只同步 ARIA（重复调用保持幂等）
+        finishClose();
+        input.setAttribute('aria-expanded', 'false');
+        activeIndex = -1;
+        syncActiveDescendant();
+        return;
+      }
+      finishClose();
       popover.classList.remove('open');
+      popover.classList.add('closing');
+      // 退场期间面板仍是 display:block（为了播收缩动画），若不设 inert，
+      // 浏览器的顺序焦点导航会把 Tab 移进正在消失的选项里 —— 动画一结束
+      // 面板变成 display:none，焦点随即掉回 BODY。inert 让关闭中的弹层
+      // 立刻退出焦点顺序 / 可点击 / 可访问性树。
+      popover.inert = true;
+      // 主路径用 animationend/cancel：prefers-reduced-motion 下动画时长被压到
+      // 0.01ms，事件立刻触发，不会留下悬空的面板。
+      // 只认弹层自身的动画结束：子元素的 animationend 会冒泡上来，需按 target 过滤。
+      endClose = (event?: Event) => {
+        const target = event?.target as Node | undefined;
+        if (target && target !== popover) return;
+        finishClose();
+      };
+      popover.addEventListener('animationend', endClose);
+      popover.addEventListener('animationcancel', endClose);
+      // 兜底：若动画没播（样式缺失/被禁用/浏览器不支持），animationend 永不触发，
+      // 面板会卡在 display:block 的透明态。0.22s 后强制收尾（略晚于 0.14s 动画）。
+      closeFallback = window.setTimeout(() => finishClose(), 220);
       input.setAttribute('aria-expanded', 'false');
       activeIndex = -1;
       syncActiveDescendant();
@@ -328,6 +375,7 @@ const links = [
         emptyEl.hidden = false;
       }
       announceResults(count, '');
+      finishClose();
       popover.classList.add('open');
       input.setAttribute('aria-expanded', 'true');
       syncActiveDescendant();
@@ -385,6 +433,7 @@ const links = [
         moreEl.textContent = `查看全部 ${items.length} 条结果`;
         moreEl.hidden = false;
       }
+      finishClose();
       popover.classList.add('open');
       input.setAttribute('aria-expanded', 'true');
       syncActiveDescendant();

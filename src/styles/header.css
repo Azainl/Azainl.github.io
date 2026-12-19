@@ -133,10 +133,20 @@
   width: 0.22em;
   height: 0.22em;
   transform: translateX(-50%);
+  transform-origin: center;
   border-radius: 50%;
   background: var(--accent);
   /* 一圈极轻的柔光，让它读作「月」而不是一个普通标点。 */
   box-shadow: 0 0 0.16em var(--accent-soft);
+  /* 字标 hover 时月亮的微反馈：轻微放大 + 柔光变亮。
+     此前 .wordmark 没有任何 hover 反馈。仅动 transform/box-shadow，
+     不改布局；translateX(-50%) 必须保留（否则月亮偏到 i 右侧）。 */
+  transition: transform 0.28s var(--ease-ui), box-shadow 0.28s var(--ease-ui);
+}
+
+.wordmark:hover .wordmark-i::after {
+  transform: translateX(-50%) scale(1.32);
+  box-shadow: 0 0 0.28em var(--accent-soft), 0 0 0.1em var(--accent-soft);
 }
 
 .site-nav {
@@ -167,7 +177,13 @@
 
 /* 当前页用一条**纸下的细线**标出，而不是高亮块：
    少一层背景色，页头就不必靠色块维持层级。
-   线做成 2px 圆头，跟全站的软拐角同一个语言。 */
+   线做成 2px 圆头，跟全站的软拐角同一个语言。
+
+   进退分离（非对称时长）：
+   - 入场（hover / 激活）：0.22s ease-out —— 立刻响应、轻轻落定；
+   - 收回（离开）：0.16s ease-in —— 从静止起步缓缓让位，避免
+     「弹一下」的突兀收尾（同 View Transitions 的出场原则）。
+   两态都从同一侧（左）生长，收回时也向左收回。 */
 .site-nav a::after {
   content: "";
   position: absolute;
@@ -179,12 +195,15 @@
   background: var(--accent);
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 0.25s cubic-bezier(0.22, 0.61, 0.36, 1);
+  /* 默认态 = 离场方向：ease-in */
+  transition: transform 0.16s cubic-bezier(0.4, 0, 1, 1);
 }
 
 .site-nav a:hover::after,
 .site-nav a[aria-current="page"]::after {
   transform: scaleX(1);
+  /* 在场 = 入场方向：ease-out，稍长 */
+  transition: transform 0.22s var(--ease-ui);
 }
 
 .header-actions {
@@ -210,7 +229,7 @@
   line-height: 1;
   cursor: pointer;
   transition: color var(--dur-ui) var(--ease-ui), background-color var(--dur-ui) var(--ease-ui),
-    border-color var(--dur-ui) var(--ease-ui);
+    border-color var(--dur-ui) var(--ease-ui), transform var(--dur-ui) var(--ease-ui);
 }
 
 .post-back:hover,
@@ -284,7 +303,7 @@
   border-radius: var(--radius);
   /* background-color 现已两态同值，列在这里只为与原始过渡清单保持一致 */
   transition: border-color var(--dur-ui) var(--ease-ui), box-shadow var(--dur-ui) var(--ease-ui),
-    background-color var(--dur-ui) var(--ease-ui), width 0.2s ease;
+    background-color var(--dur-ui) var(--ease-ui), width 0.2s var(--ease-ui);
 }
 
 .header-search-input::placeholder {
@@ -318,11 +337,26 @@
   overflow: hidden;
   display: none;
   z-index: 30;
+  /* 入场与退场共用同一个缩放锚点：面板从右上角（输入框一侧）展开/收拢 */
+  transform-origin: top right;
 }
 
 .search-popover.open {
   display: block;
-  animation: pop-in 0.16s ease both;
+  /* 入场：从触发点向上方展开。0.18s 用交互令牌的缓动，
+     比原来的 0.16s ease 稍长一点点 —— 因加了轻微的 -6px 位移，
+     太短会让位移看不清；同时首帧即响应（--ease-ui 起步快）。 */
+  animation: pop-in 0.18s var(--ease-ui) both;
+}
+
+/* 退场：关闭时 JS 在移除 .open 的同一帧加上 .closing，
+   面板保持 display:block 播完 0.14s 的收缩淡出，再被 JS 摘掉。
+   与入场同锚点（top right）—— 从哪来、回哪去。
+   pointer-events: none：收起途中不能再点到里面的条目。 */
+.search-popover.closing {
+  display: block;
+  pointer-events: none;
+  animation: pop-out 0.14s var(--ease-ui) both;
 }
 
 .search-popover-list {
@@ -444,22 +478,40 @@
     border-radius: var(--radius);
     color: var(--ink);
     font-size: 1.05rem;
-    transition: color var(--dur-ui) var(--ease-ui), border-color var(--dur-ui) var(--ease-ui);
+    transition: color var(--dur-ui) var(--ease-ui), border-color var(--dur-ui) var(--ease-ui),
+      transform var(--dur-ui) var(--ease-ui);
   }
   .header-search-link:hover {
     color: var(--accent);
     border-color: var(--accent);
+  }
+  .header-search-link:active {
+    transform: scale(0.94);
   }
 }
 
 @keyframes pop-in {
   from {
     opacity: 0;
-    transform: translateY(-5px) scale(0.98);
+    transform: translateY(-6px) scale(0.97);
   }
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+/* 退场是入场的镜像：向上收拢、缩小，略快（0.14s < 0.18s）。
+   出场用 ease-out 会显得急，这里沿用 --ease-ui 但时长更短，
+   让「消失」比「出现」更利落，不拖泥带水。 */
+@keyframes pop-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
   }
 }
 
@@ -484,7 +536,7 @@
   font-size: 1.05rem;
   cursor: pointer;
   transition: color var(--dur-ui) var(--ease-ui), border-color var(--dur-ui) var(--ease-ui),
-    transform 0.1s ease, background-color var(--dur-ui) var(--ease-ui);
+    transform 0.1s var(--ease-ui), background-color var(--dur-ui) var(--ease-ui);
 }
 
 /* 把 32px 的视觉尺寸撑回 44px 的命中区，四个方向各溢出 6px。
@@ -505,8 +557,12 @@
 }
 
 .theme-toggle [data-icon] {
-  /* 去掉过冲回弹，改用无过冲的标准缓动，避免弹性动效的廉价感 */
-  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  /* 图标本身既有悬停旋转，也有主题切换时的出现/消失过渡。
+     曲线沿用交互令牌 --ease-ui（快起慢收）；悬停旋转 0.3s 保留，
+     主题图标切换另有一组更短的 enter/exit，见下。 */
+  transition:
+    transform 0.3s var(--ease-ui),
+    opacity 0.22s var(--ease-ui);
 }
 
 .theme-toggle:hover [data-icon] {
@@ -514,14 +570,45 @@
 }
 
 /* 图标显示的是「当前生效的主题」：深色时月亮、浅色时太阳。
-   只剩两个状态，所以不需要 monitor 兜底了。 */
+   只剩两个状态，所以不需要 monitor 兜底了。
+   display 同时是「旧图标退出」的方式：新主题的图标一获得 display，
+   下面挂的入场动画就播放；另一个被 display:none 立即收起，不占布局。 */
 .theme-toggle .icon-sun,
 .theme-toggle .icon-moon {
   display: none;
+  transform-origin: center;
 }
 html[data-theme='light'] .theme-toggle .icon-sun {
   display: inline-block;
+  animation: icon-in-light 0.28s var(--ease-ui) backwards;
 }
 html[data-theme='dark'] .theme-toggle .icon-moon {
   display: inline-block;
+  animation: icon-in-dark 0.28s var(--ease-ui) backwards;
+}
+
+/* 入场：从反方向转 70° + 略小，转正并放大回 1。
+   只动 transform/opacity，不触发布局。
+   fill-mode 用 backwards 而不是 both：动画结束后不残留 transform，
+   悬停时 [data-icon] 的 rotate(90deg) 才能正常接管。 */
+@keyframes icon-in-light {
+  from {
+    opacity: 0;
+    transform: rotate(-70deg) scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+@keyframes icon-in-dark {
+  from {
+    opacity: 0;
+    transform: rotate(70deg) scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
 }

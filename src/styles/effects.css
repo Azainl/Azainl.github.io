@@ -1,15 +1,42 @@
 /* ============================================================
    动效与可访问性
    ============================================================ */
+
+/* 主题切换时的全站颜色过渡
+   ------------------------------------------------------------
+   此前只有 body 有 0.25s 的 background/color 过渡；卡片、页头、边框、
+   代码块等颜色是瞬切的 —— 切换主题时「底在渐变，上面在闪」很割裂。
+   JS（applyTheme）在改主题前给 <html> 戴上 .theme-switching，
+   340ms 后取下。期间统一做 0.3s 颜色过渡；结束后立刻恢复各元素原本的
+   transition，不影响平时的 hover / 按压手感。
+   用 inherit 让所有元素（含伪元素）共享同一份属性清单。 */
+html.theme-switching,
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition-property: background-color, color, border-color, box-shadow, fill, stroke;
+  transition-duration: 0.3s;
+  transition-timing-function: var(--ease-ui);
+}
 /* 滚动进入视口时渐显；无 JS 时内容直接可见 */
 .js .reveal {
   opacity: 0;
-  transform: translateY(16px);
+  transform: translateY(20px);
 }
 
+/* 入场曲线：从静止起步、柔和加速、慢慢落定。
+   旧版用 0.65s cubic-bezier(0.22, 0.61, 0.36, 1)（标准 ease-out）。
+   标准 ease-out 的初速度较高（t=10% 已走 27%），长文里每屏滚动都要
+   「弹一下」；且 0.65s 对节律阅读来说尾巴太长。
+   换成与页面切换入场同源的缓动 ease-out 型长尾
+   （cubic-bezier(0.16, 0.84, 0.28, 1)：t=10% 约走 0.16，起步柔和、
+   中段利落、末段更缓地落定），时长收到 0.5s。
+   位移从 16px 提到 20px，让「从下方浮上来」在中等屏宽下也看得见
+   （16px 在 0.5s 里几乎只读作「淡入」）。
+   只动 opacity / transform，不触发布局。 */
 .reveal {
-  transition: opacity 0.65s cubic-bezier(0.22, 0.61, 0.36, 1),
-    transform 0.65s cubic-bezier(0.22, 0.61, 0.36, 1);
+  transition: opacity 0.5s cubic-bezier(0.16, 0.84, 0.28, 1),
+    transform 0.5s cubic-bezier(0.16, 0.84, 0.28, 1);
   transition-delay: var(--reveal-delay, 0s);
 }
 

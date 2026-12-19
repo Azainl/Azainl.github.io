@@ -65,6 +65,23 @@
   margin: 0 calc(var(--space-2) * -1);
   border-bottom: 1px solid var(--rule);
   transition: background-color var(--dur-ui) var(--ease-ui);
+  /* 逐行错峰入场：12 个标签索引行从下方 8px 处依次淡入落位。
+     容器 .container.reveal 的整块淡入还在（较短），这里再给每行自己的
+     节奏 —— 页面一出现，索引行从上到下像被逐条写出来。
+     延迟用 --i 变量（Astro 在模板里写入），nth-child 替代方案对 grid 不稳。 */
+  animation: tag-row-in 0.34s var(--ease-ui) both;
+  animation-delay: calc(var(--i, 0) * 28ms);
+}
+
+@keyframes tag-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .tag-cloud li::before {
@@ -136,11 +153,15 @@
   color: var(--ink-2);
   font-size: var(--text-ui);
   transition: color var(--dur-ui) var(--ease-ui), border-color var(--dur-ui) var(--ease-ui),
-    background-color var(--dur-ui) var(--ease-ui);
+    background-color var(--dur-ui) var(--ease-ui), transform var(--dur-ui) var(--ease-ui);
 }
 
 .back-link:hover {
   color: var(--accent);
   border-color: var(--accent);
   background: var(--bg-soft);
+}
+
+.back-link:active {
+  transform: scale(0.97);
 }

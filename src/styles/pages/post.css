@@ -177,6 +177,15 @@
   color: var(--accent);
 }
 
+/* .post-nav-link 是 .post-footer 里的卡片链接，自带专属过渡（border-color、
+   box-shadow、transform）；而 .post-footer a (0,1,1) 比 .post-nav-link (0,1,0)
+   更具体，会把它整段 transition 覆盖成只剩 color，导致 hover 的上浮与阴影
+   瞬变。用 a.post-nav-link (0,2,1) 把过渡夺回来。 */
+.post-footer a.post-nav-link {
+  transition: border-color var(--dur-ui) var(--ease-ui), box-shadow 0.2s var(--ease-ui),
+    transform 0.2s var(--ease-ui);
+}
+
 /* 归档页：年份锚点条 */
 .archive-years {
   display: flex;
@@ -200,12 +209,15 @@
   color: var(--ink-2);
   text-decoration: none;
   transition: border-color var(--dur-ui) var(--ease-ui), color var(--dur-ui) var(--ease-ui),
-    background-color var(--dur-ui) var(--ease-ui);
+    background-color var(--dur-ui) var(--ease-ui), transform var(--dur-ui) var(--ease-ui);
 }
 .archive-year-link:hover {
   border-color: var(--accent);
   color: var(--accent);
   background: var(--bg-soft);
+}
+.archive-year-link:active {
+  transform: scale(0.96);
 }
 .archive-year-count {
   color: var(--ink-3);
@@ -215,6 +227,34 @@
 /* 滚动到锚点时给年份留出页头高度，否则标题会被固定页头压住 */
 .archive-year {
   scroll-margin-top: calc(var(--header-h) + 1rem);
+}
+
+/* 锚点落点反馈：点年份链接后浏览器把 #year-YYYY 滚进视口，
+   但落地处没有任何「你到了」的响应。
+   用 :target 给该年份标题的 ::after 细线做一次 0.6s 的朱砂脉冲：
+   从 0 宽铺满、随即回到普通的分隔线。
+   只动 ::after 的 transform/background —— 不触发布局，不影响标题本身。
+   动画写在 :target 上（仅锚定瞬间存在），首帧开始一次性的 keyframes。 */
+.archive-year:target .year-label::after {
+  animation: target-line-pulse 0.65s var(--ease-ui) both;
+}
+
+@keyframes target-line-pulse {
+  0% {
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left center;
+  }
+  45% {
+    background: var(--accent);
+    transform: scaleX(1);
+    transform-origin: left center;
+  }
+  100% {
+    background: var(--rule);
+    transform: scaleX(1);
+    transform-origin: left center;
+  }
 }
 
 /* 归档页的月份小标题：比年份低一级，比文章行高一级。
@@ -235,6 +275,21 @@
   flex: 1;
   height: 1px;
   background: var(--rule);
+  /* 月份标题进入视口（is-visible）后，其右侧细线从左向右展开：
+     与归档「按年/月编排」的索引气质一致，是收束而非装饰。
+     只对带 reveal 的月份标题生效（浏览器不支持/无 JS 时线保持原长）。 */
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.55s var(--ease-ui) 0.12s;
+}
+.month-label.reveal.is-visible::after {
+  transform: scaleX(1);
+}
+/* 首屏内已被 reveal.ts 标记 is-instant 的月份标题：直接展开，不做过渡
+   （与 .reveal.is-instant 的语义一致：首屏不播入场动画） */
+.month-label.reveal.is-instant::after {
+  transition: none;
+  transform: scaleX(1);
 }
 .month-group:first-of-type .month-label {
   margin-top: var(--space-4);
@@ -295,13 +350,17 @@
   line-height: 1;
   cursor: pointer;
   transition: border-color var(--dur-ui) var(--ease-ui), color var(--dur-ui) var(--ease-ui),
-    background-color var(--dur-ui) var(--ease-ui), box-shadow 0.2s ease;
+    background-color var(--dur-ui) var(--ease-ui), box-shadow 0.2s var(--ease-ui),
+    transform var(--dur-ui) var(--ease-ui);
 }
 .post-action:hover,
 .post-action:focus-visible {
   border-color: var(--accent);
   color: var(--accent);
   box-shadow: var(--shadow-card);
+}
+.post-action:active {
+  transform: scale(0.96);
 }
 .post-action svg {
   width: 15px;
@@ -313,6 +372,21 @@
   border-color: var(--accent);
   background: var(--accent);
   color: var(--on-accent);
+}
+/* 复制成功后图标轻弹一下：文字已经换成「已复制」，图标再给一个确认感 */
+.post-action.copied svg {
+  animation: copied-pop 0.3s var(--ease-ui) both;
+}
+@keyframes copied-pop {
+  0% {
+    transform: scale(0.7);
+  }
+  55% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 /* 打印专用元素：屏幕端不占位、不进可访问性树的视觉呈现，
@@ -348,6 +422,10 @@
   border-color: var(--accent);
   box-shadow: var(--shadow-popover);
   transform: translateY(-1px);
+}
+.post-nav-link:active {
+  /* 卡片悬停时上浮 1px，按下时落回并微缩，给「按进去」的触感 */
+  transform: translateY(0) scale(0.99);
 }
 .post-nav-link.older {
   text-align: right;
@@ -456,11 +534,15 @@
   border-radius: var(--radius-inline);
   text-decoration: none;
   color: var(--ink);
-  transition: color var(--dur-ui) var(--ease-ui), background-color var(--dur-ui) var(--ease-ui);
+  transition: color var(--dur-ui) var(--ease-ui), background-color var(--dur-ui) var(--ease-ui),
+    transform var(--dur-ui) var(--ease-ui);
 }
 .related-list a:hover {
   color: var(--accent);
   background: var(--bg-soft);
+}
+.related-list a:active {
+  transform: scale(0.985);
 }
 .related-name {
   font-family: var(--font-serif);
@@ -569,7 +651,29 @@
 .year-chart-bar {
   fill: var(--accent);
   /* 柱顶与轨道之间不该有生硬的直角边 */
-  transition: opacity var(--dur-ui) var(--ease-ui);
+  transform-box: fill-box;
+  transform-origin: bottom;
+  /* 入场：柱子从底部长起来。约 0.7s 的 ease-out 型，逐根错峰 30ms。
+     用 animation 而非 transition：SVG 是服务端渲染的一次性内容，没有
+     class 切换可挂 transition；animation 一出现即播放。
+     transform-box: fill-box 让 scaleY 以「柱子自己的底部」为原点 ——
+     否则 SVG 的变换原点默认是画布原点，柱子会从画布顶掉下来。 */
+  animation: year-bar-grow 0.7s cubic-bezier(0.16, 0.84, 0.28, 1) both;
+  /* 逐根错峰：第 i 根柱子延迟 i * 30ms（--i 由组件写在 rect 上）。
+     12 根最长延迟 330ms，加上 0.7s 动画共 ~1.03s，
+     刚好在读者视线扫过去之前长完。
+     不用 :nth-of-type：SVG 里 track/bar 都是 rect、交替出现，
+     按标签计数对不上；行内自定义属性最稳且不依赖 DOM 顺序。 */
+  animation-delay: calc(var(--i, 0) * 30ms);
+}
+
+@keyframes year-bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
 }
 
 .year-chart-label {
