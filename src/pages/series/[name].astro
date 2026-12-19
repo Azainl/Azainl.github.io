@@ -100,7 +100,8 @@ const jsonLd = {
       }
     </ol>
     <p class="back-row">
-      <a class="back-link" href={url('/')}>← 返回首页</a>
+      {/* 与专题/标签详情页同一去向：回到本类的总览页，而不是首页 */}
+      <a class="back-link" href={url('/series/')}>← 全部系列</a>
     </p>
   </section>
 </BaseLayout>

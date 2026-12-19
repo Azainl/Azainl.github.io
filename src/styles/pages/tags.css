@@ -21,7 +21,9 @@
   font-size: var(--text-sm);
   line-height: 1.6;
   color: var(--ink-3);
-  border: 1px solid var(--rule);
+  /* 边框取 --line 而非 --rule：--rule 是给整行分隔线的（对底 1.23:1），
+     用在 28px 高的小胶囊上几乎看不见，标签会读成一段散落的灰字。 */
+  border: 1px solid var(--line);
   border-radius: var(--radius-inline);
   /* 竖直内边距 0.15rem：13px 字号下总高约 28px ——
      再小会显得局促（实测 0.1rem 时仅 19px，像被压扁），

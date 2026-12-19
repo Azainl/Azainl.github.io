@@ -27,7 +27,7 @@
   top: 0;
   z-index: 20;
   background: var(--bg);
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid var(--line);
   /* 阅读时页头按滚动方向收起/放下（见 scripts/header-scroll.ts）。
      只动 transform —— 不改 --header-h 与布局占位：toc 抽屉、锚点偏移
      都按 header-h 定位，动布局会连累它们。

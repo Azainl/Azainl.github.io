@@ -211,6 +211,30 @@ const ogImageUrl = new URL(url(ogImage), Astro.site).href;
       document.addEventListener('astro:page-load', () => {
         window.setTimeout(ensurePageMatchesUrl, 100);
       });
+
+      // 过渡期间点击穿透：View Transitions 进行中，浏览器用 ::view-transition
+      // 伪元素树盖住整个页面，真实 DOM 收不到指针事件 —— 实测入场 320ms 内
+      // elementFromPoint 一律返回 <html>，连点页头导航等于没点。这里在过渡
+      // 期间把落在 <html>/<body> 上的点击按坐标找到真正的目标并转发。
+      // 只在 Astro 标记过渡中（data-astro-transition）才介入，正常点击不受影响。
+      document.addEventListener('click', (event) => {
+        const root = document.documentElement;
+        if (!root.hasAttribute('data-astro-transition')) return;
+        if (event.target !== root && event.target !== document.body) return;
+        const target = document.elementFromPoint(event.clientX, event.clientY);
+        if (!target || target === root || target === document.body) return;
+        // 只转发一次，避免目标自己再冒泡回来形成环
+        event.preventDefault();
+        event.stopPropagation();
+        target.dispatchEvent(
+          new MouseEvent('click', {
+            bubbles: true,
+            cancelable: true,
+            clientX: event.clientX,
+            clientY: event.clientY,
+          }),
+        );
+      });
     </script>
   </body>
 </html>

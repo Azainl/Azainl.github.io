@@ -176,24 +176,35 @@ const jsonLd = {
         <p class="home-block-note reveal">
           专题由我编排，系列由文章自己声明先后 —— 两种都是有序的读法。
         </p>
-        <ul class="trail-list reveal">
-          {topics.map((topic) => (
-            <li>
-              <a href={url(`/topics/${topic.meta.slug}/`)}>
-                <span class="trail-name">{topic.meta.name}</span>
-                <span class="trail-count">{topic.posts.length} 篇</span>
-              </a>
-            </li>
-          ))}
-          {series.map((s) => (
-            <li>
-              <a href={url(`/series/${s.slug}/`)}>
-                <span class="trail-name">{s.name}</span>
-                <span class="trail-count">{s.count} 篇</span>
-              </a>
-            </li>
-          ))}
-        </ul>
+        {/* 两组各自从 01 编号，并在每条前标明来源：专题与系列可以同名
+            （现在就有一对「工具的手感」），共用一个计数器会让读者以为
+            同一条线出现了两次。 */}
+        {topics.length > 0 && (
+          <ul class="trail-list reveal" aria-label="专题">
+            {topics.map((topic) => (
+              <li>
+                <a href={url(`/topics/${topic.meta.slug}/`)}>
+                  <span class="trail-kind">专题</span>
+                  <span class="trail-name">{topic.meta.name}</span>
+                  <span class="trail-count">{topic.posts.length} 篇</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+        {series.length > 0 && (
+          <ul class="trail-list reveal" aria-label="系列">
+            {series.map((s) => (
+              <li>
+                <a href={url(`/series/${s.slug}/`)}>
+                  <span class="trail-kind">系列</span>
+                  <span class="trail-name">{s.name}</span>
+                  <span class="trail-count">{s.count} 篇</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
         <p class="trails-all reveal">
           <a href={url('/topics/')}>全部专题</a>
           <span aria-hidden="true"> · </span>

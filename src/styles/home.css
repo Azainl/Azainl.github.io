@@ -213,6 +213,10 @@
   gap: var(--space-2) var(--space-8);
 }
 
+.trail-list + .trail-list {
+  margin-top: var(--space-4);
+}
+
 .trail-list li {
   counter-increment: trail;
 }
@@ -223,10 +227,11 @@
   gap: var(--space-3);
   padding: var(--space-2) 0.75rem;
   margin: 0 -0.75rem;
-  /* 圆角 + 下边线同时存在时会画出一个"半截框"：线是直的、角是圆的。
-     既然已经有 hover 底色作为点击反馈，下边线就不再需要。 */
+  /* 整圈细边框而不是下边线：圆角 + 下边线会画出"半截框"（线直角圆）。
+     每条是一个完整的可点区域，边框默认可见，hover 时加深一档。 */
+  border: 1px solid var(--line);
   border-radius: var(--radius);
-  transition: color var(--dur-ui) var(--ease-ui), background-color var(--dur-ui) var(--ease-ui),
+  transition: color var(--dur-ui) var(--ease-ui), background-color var(--dur-ui) var(--ease-ui), border-color var(--dur-ui) var(--ease-ui),
     transform var(--dur-ui) var(--ease-ui);
 }
 
@@ -241,6 +246,21 @@
 
 .trail-list a:hover {
   background: var(--bg-soft);
+  border-color: var(--line-strong);
+}
+
+/* 来源小标：专题与系列可以同名，这个字是读者区分两条线的唯一线索。
+   用与序号同一族的小字，但不抢朱砂色 —— 颜色留给序号当视觉锚点。 */
+.trail-kind {
+  flex: none;
+  color: var(--ink-3);
+  font-size: var(--text-2xs);
+  letter-spacing: 0.04em;
+}
+
+.trail-list a:hover .trail-kind {
+  color: var(--accent);
+  transition: color var(--dur-ui) var(--ease-ui);
 }
 
 .trail-list a:active {
@@ -516,10 +536,12 @@
    32px 的上间距并不来自标签自身：<a> 自带 24px 下内边距，
    标签再有 8px 上外边距，24 + 8 = 32。标签是 <a> 的**兄弟节点**，
    所以下间距只由标签自己的 margin-bottom 决定，原为 0。
-   ⇒ 补上对称的 32px（--space-8），上下各 32px。
-   不用负 margin 去抵消 <a> 的内边距：那会让无标签的行也跟着缩。 */
+   ⇒ 上下对称。上方 = <a> 的 24px 下内边距 + 标签 0 外边距 = 24px，
+   下方也取 --space-6（24px）。原为 32/32，收紧后每行省 16px，
+   6 行列表短近 100px，密度更接近目录而不是一叠卡片。
+    不用负 margin 去抵消 <a> 的内边距：那会让无标签的行也跟着缩。 */
 .post-row .tag-list {
-  margin: var(--space-2) 0 var(--space-8) calc(var(--date-col) + var(--gutter));
+  margin: 0 0 var(--space-6) calc(var(--date-col) + var(--gutter));
 }
 
 .post-row > a:hover .post-row-title,
