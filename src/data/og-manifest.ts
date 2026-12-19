@@ -45,4 +45,12 @@ export const OG_SLUGS: string[] = [
   'waiting-is-work',
   'whiteboard-disappears',
   'keys-dont-adapt',
+  'slow-is-fast',
+  'door-unlocked',
+  'bookmark-page',
+  'notes-to-self',
+  'wrong-step',
+  'oldest-tool',
+  'title-written-last',
+  'short-list',
 ];

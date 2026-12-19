@@ -2939,9 +2939,13 @@ export async function runLayoutChecks({
       );
 
       // 滚到该月份标题附近 → is-visible → 过渡展开到 scaleX(1)
+      // 先关平滑滚动：html 有 scroll-behavior: smooth，归档页越长，scrollIntoView
+      // 飞得越久（实测 1584px 用了 400ms），reveal 要等元素进视口才触发，
+      // 固定 900ms 的等待在长页面上会在过渡途中取样（实测卡在 0.98）。
       const target = await evaluate(
         cdp,
         `(() => {
+          document.documentElement.style.scrollBehavior = 'auto';
           const el = [...document.querySelectorAll('.month-label.reveal')].find((n) => !n.classList.contains('is-visible'));
           if (!el) return null;
           el.scrollIntoView({ block: 'center' });
@@ -3054,4 +3058,3 @@ export async function runLayoutChecks({
     '动效-字标月亮悬停',
   );
 }
-

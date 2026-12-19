@@ -138,14 +138,20 @@ export async function runFeedChecks({
       mismatched.slice(0, 3).join(' | ') || `${tagFiles.length} 个已核对`,
     );
 
-    // 随笔：子 feed 必须是全部 5 条。
+    // 随笔：子 feed 必须是全部随笔条目。
+    // 期望值从标签页反推（与上面每个标签子 feed 的对拍同一口径），
+    // 不硬编码篇数 —— 否则每加一篇随笔这条就红，而它真正要守的是下面那条。
     // T-32 之前这里还断言过「子 feed 覆盖面 > 主 feed 截断面」—— 那时主 feed 只留 30 条，
     // 随笔排在后面的 2 篇进不去。现在主 feed 覆盖全部文章，那条比较失去意义，
     // 改成更直接、也更有价值的守护：**主 feed 里必须能找到全部随笔文章**。
     // 这条能抓住「T-32 又退回去截断条目」的回归，而旧断言抓不到。
     const essays = readFileSync(join(tagDir, 'essays.xml'), 'utf8');
     const essaysN = (essays.match(/<item>/g) || []).length;
-    check('T-26 随笔子 feed 含全部 5 篇', essaysN === 5, `${essaysN} 篇`);
+    check(
+      'T-26 随笔子 feed 含全部随笔',
+      tagPageCounts.has('essays') && essaysN === tagPageCounts.get('essays'),
+      `feed=${essaysN} 标签页=${tagPageCounts.get('essays')}`,
+    );
     const mainN = (rssText.match(/<item>/g) || []).length;
     const essaysLinks = [
       ...essays.matchAll(/<link>([^<]*\/posts\/[^<]+)<\/link>/g),
