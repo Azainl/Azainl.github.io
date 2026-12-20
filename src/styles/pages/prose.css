@@ -34,10 +34,39 @@
 /* 章节记号：让正文读起来像一份连续编辑过的刊物，而不是普通博客模板。 */
 .prose h2::before {
   content: "§";
+  display: inline-block;
   margin-right: 0.35em;
   color: var(--accent);
   font-weight: 400;
   font-size: 0.78em;
+}
+
+/* 阅读节拍：正文每个二级标题前的「§」随着章节标题滚入视口时，从左侧 6px、
+   略透明处轻轻落位（scroll-driven animation：进度跟滚动位置绑定，不占主线程）。
+   用 @supports 守卫：不支持 animation-timeline 的浏览器回到静止的 §，内容不受影响。
+   prefers-reduced-motion: reduce 的用户不启用，§ 直接呈现。只动 transform/opacity。 */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .prose h2::before {
+      animation-name: section-mark-in;
+      animation-duration: 1ms;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+  }
+}
+
+@keyframes section-mark-in {
+  from {
+    opacity: 0.25;
+    transform: translateX(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* 从目录点进来时，标题就是锚点（:target）。原先跳转到位后标题毫无反应，

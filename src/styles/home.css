@@ -30,6 +30,9 @@
 }
 
 .masthead-kicker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   margin: 0 0 var(--space-4);
   color: var(--accent);
   font-family: var(--font-mono);
@@ -37,6 +40,18 @@
   font-weight: 500;
   line-height: 1.5;
   letter-spacing: 0.12em;
+}
+
+/* 刊头的起笔：期号行前一小段朱砂短线，与栏目标签、题头的起笔线同源，
+   让首页第一眼先「落笔」再出标题。只动 transform；延迟 60ms 与标题错开。 */
+.masthead-kicker::before {
+  content: "";
+  flex: none;
+  width: 1.75rem;
+  height: 2px;
+  background: var(--accent);
+  transform-origin: left center;
+  animation: rule-in 0.46s cubic-bezier(0.16, 0.84, 0.28, 1) 60ms both;
 }
 
 .masthead h1 {
@@ -96,6 +111,42 @@
   }
   50% {
     transform: scale(1.08);
+    opacity: 1;
+  }
+}
+
+/* 山月徽记入场：进入首页时先画出山脊，再慢慢补全外圈轨道。
+   只作用于 .masthead-moon；文章页的小印记与页头字标保持静止。
+   使用 pathLength="1" 归一后的 dashoffset 1→0 实现「一笔画出」，
+   基础态就是完成态（offset 0），所以打印 / 动画不支持时图形仍完整。
+   两个动画各播一次、先山后圈；moon-breathe 继续独立循环。 */
+.masthead-moon .moon-mark-ridge,
+.masthead-moon .moon-mark-orbit {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: moon-draw 0.92s cubic-bezier(0.16, 0.84, 0.28, 1) both;
+}
+.masthead-moon .moon-mark-orbit {
+  animation-delay: 140ms;
+}
+.masthead-moon .moon-mark-base {
+  animation: moon-base-in 0.42s var(--ease-ui) 0.5s both;
+}
+
+@keyframes moon-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes moon-base-in {
+  from {
+    opacity: 0;
+  }
+  to {
     opacity: 1;
   }
 }
@@ -181,6 +232,28 @@
   font-size: var(--text-ui);
 }
 
+/* 首页「全部主题 / 全部专题·系列」这两个收尾入口此前只是裸 <a>（全局 a 无下划线、
+   无悬停规则），读不出可点。统一成带细下划线的文字入口：下划线用半透明强线，
+   悬停/键盘聚焦时与文字一起转朱砂。
+   ⚠️ 不要在这里给 a 加 inline-flex / ::after 箭头：会破坏「 · 」两侧文本空白的
+   折叠规则（实测渲染成「全部专题 ·全部系列」）。纯文字链接就是最合适的形式。 */
+.topic-all a,
+.trails-all a {
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 0.24em;
+  transition: color var(--dur-ui) var(--ease-ui), text-decoration-color var(--dur-ui) var(--ease-ui);
+}
+.topic-all a:hover,
+.topic-all a:focus-visible,
+.trails-all a:hover,
+.trails-all a:focus-visible {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}
+
 
 /* 专题：与「按主题」并排，但说的是另一件事——那边是分类，这边是顺序。
    所以这里不再排成标签行，而是一个个名字带篇数的入口，横排两列。
@@ -244,7 +317,8 @@
   letter-spacing: 0.06em;
 }
 
-.trail-list a:hover {
+.trail-list a:hover,
+.trail-list a:focus-visible {
   background: var(--bg-soft);
   border-color: var(--line-strong);
 }
@@ -274,7 +348,8 @@
 }
 
 .trail-count {
-  font-family: var(--font-mono);
+  /* 「N 篇」含中文，整段等宽会回退；数字部分靠 tabular-nums 对齐。 */
+  font-family: var(--font-sans);
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
   color: var(--ink-3);

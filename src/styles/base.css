@@ -314,3 +314,62 @@ a {
   margin: 0 auto;
   padding: 0 var(--gutter);
 }
+
+/* 回到顶部：长文/归档中段的浮起辅助按钮。
+   - 默认 opacity:0 + visibility:hidden，滚过 640px 由 JS 加 .visible 淡入；
+   - 纸面质感（surface + 细描边 + 轻阴影），仅 hover 时转朱砂；
+   - z-index 低于页头(20)与目录抽屉(30/31)，不与它们抢层级；
+   - 悬停时左箭头图标转 90° 指向正上方（复用 arrow-left 图标，零新资源）。 */
+.back-to-top {
+  position: fixed;
+  right: var(--space-6);
+  bottom: var(--space-6);
+  z-index: 19;
+  width: 2.75rem;
+  height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 1.05rem;
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px);
+  transition: opacity 0.22s var(--ease-ui), transform 0.22s var(--ease-ui),
+    visibility 0s linear 0.22s, color var(--dur-ui) var(--ease-ui),
+    border-color var(--dur-ui) var(--ease-ui), background-color var(--dur-ui) var(--ease-ui);
+}
+.back-to-top.visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  transition: opacity 0.22s var(--ease-ui), transform 0.22s var(--ease-ui),
+    visibility 0s linear 0s, color var(--dur-ui) var(--ease-ui),
+    border-color var(--dur-ui) var(--ease-ui), background-color var(--dur-ui) var(--ease-ui);
+}
+.back-to-top svg {
+  width: 1.05em;
+  height: 1.05em;
+  display: block;
+  transform: rotate(90deg);
+  transition: transform 0.24s var(--ease-ui);
+}
+.back-to-top:hover,
+.back-to-top:focus-visible {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.back-to-top:hover svg,
+.back-to-top:focus-visible svg {
+  /* 基础态已是左箭头顺转 90° 得到正上方 ↑；悬停时整体再上提 2px（轻微向上推的
+     动作提示）。注意不能改成 rotate(180deg)：那是把原箭头倒转成向右 →（实测截图）。 */
+  transform: translateY(-2px) rotate(90deg);
+}
+.back-to-top:active {
+  transform: translateY(0) scale(0.94);
+}

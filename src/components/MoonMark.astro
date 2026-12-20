@@ -15,14 +15,19 @@ const { class: className = '' } = Astro.props;
   aria-hidden="true"
   focusable="false"
 >
-  <circle cx="80" cy="80" r="69" stroke="var(--line-strong)" stroke-width="1.5" />
+  {/* pathLength="1" 把轨道与山脊的描线长度归一：CSS 用 dashoffset 1→0
+      就能做「一笔画完」的入场，二者同时决定起点与终点。月球本身不描线，
+      它是实心朱砂圆，继续由呼吸动画单独负责。 */}
+  <circle class="moon-mark-orbit" cx="80" cy="80" r="69" pathLength="1" stroke="var(--line-strong)" stroke-width="1.5" />
   <circle class="moon-mark-sun" cx="108" cy="47" r="17" fill="var(--accent)" />
   <path
+    class="moon-mark-ridge"
     d="M24 112L55 78L77 99L105 61L138 112"
+    pathLength="1"
     stroke="currentColor"
     stroke-width="3"
     stroke-linecap="round"
     stroke-linejoin="round"
   />
-  <path d="M28 121H134" stroke="var(--line-strong)" stroke-width="1.5" stroke-linecap="round" />
+  <path class="moon-mark-base" d="M28 121H134" stroke="var(--line-strong)" stroke-width="1.5" stroke-linecap="round" />
 </svg>

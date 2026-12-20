@@ -3057,4 +3057,1126 @@ export async function runLayoutChecks({
     },
     '动效-字标月亮悬停',
   );
+
+  // ============================================================
+  // 26-27 轮动效补全（2026-12-20）：刊物起笔线、抽屉对称退场、
+  // 搜索空状态可点示例词、文章尾部方向反馈、柱状图数值同步淡入。
+  // 任何新断言先注入故障确认会红，再恢复复跑。
+  // ============================================================
+  {
+    // ㉕ 刊头起笔线：首页 .masthead-kicker::before 挂 rule-in（0.46s，延迟 60ms）
+    await runPage(
+      `${BASE}/`,
+      async (cdp, label) => {
+        const r = await evaluate(
+          cdp,
+          `(() => {
+            const el = document.querySelector('.masthead-kicker');
+            if (!el) return { error: 'missing-kicker' };
+            const cs = getComputedStyle(el, '::before');
+            const k = getComputedStyle(el);
+            return { anim: cs.animationName, dur: cs.animationDuration, delay: cs.animationDelay, origin: cs.transformOrigin, bg: cs.backgroundColor, w: cs.width, h: cs.height, display: k.display, gap: k.columnGap };
+          })()`,
+        );
+        check(
+          `${label}: 刊头期号行前有朱砂起笔线并走 rule-in`,
+          !!r && !r.error && r.anim === 'rule-in' && r.dur === '0.46s' && r.delay === '0.06s' && r.h === '2px' && r.bg === 'rgb(180, 68, 31)' && r.display === 'flex',
+          r && !r.error ? `anim=${r.anim} dur=${r.dur} delay=${r.delay} ${r.w}x${r.h} bg=${r.bg} display=${r.display}` : JSON.stringify(r),
+        );
+      },
+      '动效-刊头起笔线',
+    );
+
+    // ㉖ 栏目标签起笔线：归档页 .page-label::before 1px 朱砂短线，标题仍在页头内
+    await runPage(
+      `${BASE}/archive/`,
+      async (cdp, label) => {
+        const r = await evaluate(
+          cdp,
+          `(() => {
+            const el = document.querySelector('.page-label');
+            if (!el) return { error: 'missing-label' };
+            const cs = getComputedStyle(el, '::before');
+            return { anim: cs.animationName, dur: cs.animationDuration, w: cs.width, h: cs.height, bg: cs.backgroundColor, label: el.textContent.trim() };
+          })()`,
+        );
+        check(
+          `${label}: 栏目标签起笔线（rule-in 0.42s、1px 朱砂、1.5rem 宽）`,
+          !!r && !r.error && r.anim === 'rule-in' && r.dur === '0.42s' && r.h === '1px' && r.w === '24px' && r.bg === 'rgb(180, 68, 31)' && r.label === '归档',
+          r && !r.error ? `anim=${r.anim} dur=${r.dur} ${r.w}x${r.h} bg=${r.bg}` : JSON.stringify(r),
+        );
+      },
+      '动效-栏目标签起笔线',
+    );
+
+    // ㉗ 文章题头起笔线：.post-header::before rule-in 0.42s，与返回按钮不重叠
+    await runPage(
+      `${BASE}/posts/cli-find-with-rg-fzf/`,
+      async (cdp, label) => {
+        const r = await evaluate(
+          cdp,
+          `(() => {
+            const h = document.querySelector('.post-header');
+            const b = document.querySelector('.post-back');
+            if (!h || !b) return { error: 'missing' };
+            const cs = getComputedStyle(h, '::before');
+            const hr = h.getBoundingClientRect();
+            const br = b.getBoundingClientRect();
+            return { anim: cs.animationName, dur: cs.animationDuration, w: cs.width, h: cs.height, bg: cs.backgroundColor, overlap: br.top < hr.top };
+          })()`,
+        );
+        check(
+          `${label}: 文章题头有朱砂起笔线（2.25rem × 2px）且不压返回按钮`,
+          !!r && !r.error && r.anim === 'rule-in' && r.dur === '0.42s' && r.w === '36px' && r.h === '2px' && r.bg === 'rgb(180, 68, 31)' && r.overlap === false,
+          r && !r.error ? `anim=${r.anim} dur=${r.dur} ${r.w}x${r.h} overlap=${r.overlap}` : JSON.stringify(r),
+        );
+      },
+      '动效-文章题头起笔线',
+    );
+
+    // ㉘ 阅读页（关于）题头短线也走 rule-in；reduced-motion 下归零
+    await runPage(
+      `${BASE}/about/`,
+      async (cdp, label) => {
+        const read = () =>
+          evaluate(
+            cdp,
+            `(() => {
+              const cs = getComputedStyle(document.querySelector('.reading .page-head'), '::before');
+              return { anim: cs.animationName, dur: cs.animationDuration, delay: cs.animationDelay, transform: cs.transform };
+            })()`,
+          );
+        const full = await read();
+        check(
+          `${label}: 阅读页题头短线挂 rule-in 0.42s`,
+          !!full && full.anim === 'rule-in' && full.dur === '0.42s',
+          full ? `anim=${full.anim} dur=${full.dur}` : JSON.stringify(full),
+        );
+        await cdp.send('Emulation.setEmulatedMedia', {
+          media: 'screen',
+          features: [
+            { name: 'prefers-color-scheme', value: 'light' },
+            { name: 'prefers-reduced-motion', value: 'reduce' },
+          ],
+        });
+        await sleep(220);
+        const reduced = await read();
+        check(
+          `${label}: reduced-motion 下起笔线瞬间到位（时长 ≤ 0.01s、终态 scaleX(1)）`,
+          // Chrome 把 0.01ms 序列化为 "1e-05s"，所以按秒解析上限而不是比字符串
+          !!reduced && parseFloat(reduced.dur) * (reduced.dur.endsWith('ms') ? 0.001 : 1) <= 0.01 && reduced.transform === 'matrix(1, 0, 0, 1, 0, 0)',
+          reduced ? `dur=${reduced.dur} tf=${reduced.transform}` : JSON.stringify(reduced),
+        );
+      },
+      '动效-阅读题头短线',
+    );
+
+    // ㉙ 柱状图数值随柱子生长淡入（year-value-in 0.36s，延迟 --i*30ms+180ms）
+    await runPage(
+      `${BASE}/archive/`,
+      async (cdp, label) => {
+        const r = await evaluate(
+          cdp,
+          `(() => {
+            const vals = [...document.querySelectorAll('.year-chart-value')];
+            if (vals.length < 3) return { error: 'few-values', count: vals.length };
+            return vals.slice(0, 3).map((v) => {
+              const cs = getComputedStyle(v);
+              return { anim: cs.animationName, dur: cs.animationDuration, delay: cs.animationDelay, i: v.style.getPropertyValue('--i') };
+            });
+          })()`,
+        );
+        check(
+          `${label}: 柱顶数值挂 year-value-in 0.36s 且按 --i 错峰（0.36s/0.39s/0.42s）`,
+          Array.isArray(r) && r.length >= 3 && r.every((x) => x.anim === 'year-value-in' && x.dur === '0.36s') && r[0].delay === '0.36s' && r[1].delay === '0.39s' && r[2].delay === '0.42s',
+          Array.isArray(r) ? r.map((x) => `i=${x.i} delay=${x.delay}`).join(' | ') : JSON.stringify(r),
+        );
+      },
+      '动效-柱状图数值同步淡入',
+    );
+
+    // ㉚ 移动端抽屉退场：关闭时遮罩淡出（backdrop-out 0.18s）而不是瞬隐；结束后 hidden
+    await runPage(
+      `${BASE}/posts/blog-build-notes/`,
+      async (cdp, label) => {
+        await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: false });
+        await sleep(400);
+        const r = await evaluate(
+          cdp,
+          `(async () => {
+            const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
+            const toggle = document.querySelector('.toc-toggle');
+            const backdrop = document.querySelector('.toc-backdrop');
+            if (!toggle || !backdrop) return { error: 'missing' };
+            toggle.click();
+            await sleep(300);
+            const opened = { hidden: backdrop.hidden };
+            toggle.click();
+            await sleep(70);
+            const cs = getComputedStyle(backdrop);
+            const mid = {
+              hidden: backdrop.hidden,
+              closing: backdrop.classList.contains('closing'),
+              anim: cs.animationName,
+              dur: cs.animationDuration,
+              opacity: parseFloat(cs.opacity),
+            };
+            await sleep(350);
+            const end = { hidden: backdrop.hidden, closing: backdrop.classList.contains('closing') };
+            return { opened, mid, end };
+          })()`,
+        );
+        check(
+          `${label}: 关闭抽屉时遮罩先播 backdrop-out 淡出（不瞬隐）`,
+          !!r && !r.error && r.opened.hidden === false && r.mid.hidden === false && r.mid.closing === true && r.mid.anim === 'backdrop-out' && r.mid.dur === '0.18s' && r.mid.opacity > 0 && r.mid.opacity < 1,
+          r && !r.error ? `mid hidden=${r.mid.hidden} closing=${r.mid.closing} anim=${r.mid.anim} dur=${r.mid.dur} opacity=${r.mid.opacity}` : JSON.stringify(r),
+        );
+        check(
+          `${label}: 退场结束后遮罩重新 hidden`,
+          !!r && !r.error && r.end.hidden === true && r.end.closing === false,
+          r && !r.error ? `hidden=${r.end.hidden} closing=${r.end.closing}` : JSON.stringify(r),
+        );
+      },
+      '动效-抽屉对称退场',
+    );
+
+    // ㉛ 抽屉快速关→开：旧收尾不能把已重开的遮罩藏掉
+    await runPage(
+      `${BASE}/posts/blog-build-notes/`,
+      async (cdp, label) => {
+        await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: false });
+        await sleep(400);
+        const r = await evaluate(
+          cdp,
+          `(async () => {
+            const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
+            const toggle = document.querySelector('.toc-toggle');
+            const backdrop = document.querySelector('.toc-backdrop');
+            const rail = document.querySelector('.toc-rail');
+            toggle.click();
+            await sleep(260);
+            toggle.click();
+            await sleep(40);
+            toggle.click();
+            await sleep(320);
+            return { open: rail.classList.contains('open'), hidden: backdrop.hidden, closing: backdrop.classList.contains('closing'), opacity: parseFloat(getComputedStyle(backdrop).opacity) };
+          })()`,
+        );
+        check(
+          `${label}: 关→立即重开后，过期定时器不再藏掉遮罩`,
+          !!r && r.open === true && r.hidden === false && r.closing === false && r.opacity === 1,
+          r ? `open=${r.open} hidden=${r.hidden} closing=${r.closing} opacity=${r.opacity}` : JSON.stringify(r),
+        );
+      },
+      '动效-抽屉快速重开',
+    );
+
+    // ㉜ 搜索空状态的示例词：五个按钮，点击后填入输入框、触发搜索并保持焦点
+    await runPage(
+      `${BASE}/search/`,
+      async (cdp, label) => {
+        await sleep(700);
+        const before = await evaluate(
+          cdp,
+          `(() => ({ hidden: document.getElementById('search-empty').hidden, words: [...document.querySelectorAll('.search-suggest-word')].map((b) => b.textContent.trim()) }))()`,
+        );
+        check(
+          `${label}: 搜索空状态有 5 个可点示例词`,
+          !!before && before.hidden === false && before.words.length === 5 && before.words[0] === 'PowerShell',
+          before ? `words=${before.words.join(',')}` : JSON.stringify(before),
+        );
+        await evaluate(cdp, `document.querySelector('.search-suggest-word').click()`);
+        await sleep(450);
+        const after = await evaluate(
+          cdp,
+          `(() => ({ value: document.getElementById('search-input').value, rows: document.querySelectorAll('#search-results .post-row').length, meta: document.getElementById('search-meta').textContent, emptyHidden: document.getElementById('search-empty').hidden, focused: document.activeElement === document.getElementById('search-input'), query: location.search }))()`,
+        );
+        check(
+          `${label}: 点击示例词后立即检索并回填输入框`,
+          !!after && after.value === 'PowerShell' && after.rows >= 1 && after.meta.includes('找到') && after.emptyHidden === true && after.focused === true && after.query.includes('PowerShell'),
+          after ? `value=${after.value} rows=${after.rows} emptyHidden=${after.emptyHidden} focused=${after.focused}` : JSON.stringify(after),
+        );
+      },
+      '动效/交互-搜索示例词',
+    );
+
+    // ㉝ 相关文章行首细条：默认为 scaleY(0)，悬停展开到 1（真派发鼠标事件）
+    await runPage(
+      `${BASE}/posts/cli-find-with-rg-fzf/`,
+      async (cdp, label) => {
+        await evaluate(cdp, `document.documentElement.style.scrollBehavior='auto'; window.scrollTo(0, document.documentElement.scrollHeight);`);
+        await sleep(500);
+        const base = await evaluate(
+          cdp,
+          `(() => { const a = document.querySelector('.related-list a'); if (!a) return null; const cs = getComputedStyle(a, '::before'); const r = a.getBoundingClientRect(); return { tf: cs.transform, w: cs.width, bg: cs.backgroundColor, x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })()`,
+        );
+        check(
+          `${label}: 相关文章行首细条默认收起（scaleY(0)，2px 朱砂）`,
+          // scaleY(0) 的矩阵是 matrix(1, 0, 0, 0, 0, 0)：看纵向缩放分量 d 是否归零
+          !!base && /^matrix\(1, 0, 0, 0,/.test(base.tf) && base.w === '2px' && base.bg === 'rgb(180, 68, 31)',
+          base ? `tf=${base.tf} w=${base.w} bg=${base.bg}` : JSON.stringify(base),
+        );
+        if (base) {
+          await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: base.x, y: base.y });
+        }
+        await sleep(380);
+        const hovered = await evaluate(
+          cdp,
+          `(() => { const a = document.querySelector('.related-list a'); if (!a) return null; const cs = getComputedStyle(a, '::before'); return { tf: cs.transform, opacity: cs.opacity }; })()`,
+        );
+        check(
+          `${label}: 悬停相关文章时行首细条展开到 scaleY(1)`,
+          !!hovered && hovered.tf.startsWith('matrix(1,') && hovered.opacity === '1',
+          hovered ? `tf=${hovered.tf}` : JSON.stringify(hovered),
+        );
+      },
+      '动效-相关文章行首细条',
+    );
+
+    // ㉞ 上下篇方向反馈：newer 向左微移并露 ←；older 向右微移并露 →
+    await runPage(
+      `${BASE}/posts/cli-find-with-rg-fzf/`,
+      async (cdp, label) => {
+        await evaluate(cdp, `document.documentElement.style.scrollBehavior='auto'; window.scrollTo(0, document.documentElement.scrollHeight);`);
+        await sleep(500);
+        const hover = async (sel) => {
+          const box = await evaluate(
+            cdp,
+            `(() => { const a = document.querySelector(${JSON.stringify(sel)}); if (!a) return null; const r = a.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })()`,
+          );
+          if (!box) return null;
+          await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: box.x, y: box.y });
+          await sleep(380);
+          return evaluate(
+            cdp,
+            `(() => { const a = document.querySelector(${JSON.stringify(sel)}); if (!a) return null; const cs = getComputedStyle(a); const dir = getComputedStyle(a.querySelector('.post-nav-dir'), '::before'); return { tf: cs.transform, color: cs.color, dirContent: dir.content, dirOpacity: dir.opacity, dirPos: dir.position }; })()`,
+          );
+        };
+        const newer = await hover('.post-nav-link.newer');
+        check(
+          `${label}: 悬停「更新的文章」：卡片向左微移（-2,-1）并露出向左箭头`,
+          !!newer && newer.tf === 'matrix(1, 0, 0, 1, -2, -1)' && newer.dirOpacity === '1' && newer.dirContent.includes('←') && newer.dirPos === 'absolute',
+          newer ? `tf=${newer.tf} arrow=${newer.dirContent} opacity=${newer.dirOpacity}` : JSON.stringify(newer),
+        );
+        const older = await hover('.post-nav-link.older');
+        check(
+          `${label}: 悬停「更早的文章」：卡片向右微移（2,-1）并露出向右箭头`,
+          !!older && older.tf === 'matrix(1, 0, 0, 1, 2, -1)' && older.dirOpacity === '1' && older.dirContent.includes('→') && older.dirPos === 'absolute',
+          older ? `tf=${older.tf} arrow=${older.dirContent} opacity=${older.dirOpacity}` : JSON.stringify(older),
+        );
+      },
+      '动效-上下篇方向反馈',
+    );
+
+    // ㉟ 页脚随机阅读：悬停上提 1px 且 transform 有 0.15s 过渡
+    await runPage(
+      `${BASE}/`,
+      async (cdp, label) => {
+        await evaluate(cdp, `document.documentElement.style.scrollBehavior='auto'; window.scrollTo(0, document.documentElement.scrollHeight);`);
+        await sleep(500);
+        const box = await evaluate(
+          cdp,
+          `(() => { const a = document.querySelector('.footer-random'); if (!a) return null; const r = a.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })()`,
+        );
+        if (box) await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: box.x, y: box.y });
+        await sleep(380);
+        const r = await evaluate(
+          cdp,
+          `(() => { const a = document.querySelector('.footer-random'); if (!a) return null; const cs = getComputedStyle(a); return { tf: cs.transform, tp: cs.transitionProperty, td: cs.transitionDuration }; })()`,
+        );
+        check(
+          `${label}: 悬停「随便看看」时上提 1px 且过渡含 transform 0.15s`,
+          !!r && r.tf === 'matrix(1, 0, 0, 1, 0, -1)' && r.tp.includes('transform') && r.td.includes('0.15s'),
+          r ? `tf=${r.tf} tp=${r.tp}` : JSON.stringify(r),
+        );
+      },
+      '动效-页脚随机阅读悬停',
+    );
+
+    // ㊱ 代码复制失败：图标按钮抖动（copy-fail-shake 0.34s），失败态 class 仍正确标注
+    await runPage(
+      `${BASE}/posts/cli-find-with-rg-fzf/`,
+      async (cdp, label) => {
+        await evaluate(
+          cdp,
+          `(() => { try { Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => { throw new Error('denied'); } }, configurable: true }); } catch (e) {} })()`,
+        );
+        await evaluate(cdp, `(() => { const b = document.querySelector('.code-copy'); if (b) b.click(); })()`);
+        await sleep(90);
+        const r = await evaluate(
+          cdp,
+          `(() => { const b = document.querySelector('.code-copy'); if (!b) return null; const cs = getComputedStyle(b); return { cls: b.className, anim: cs.animationName, dur: cs.animationDuration }; })()`,
+        );
+        check(
+          `${label}: 代码复制失败时按钮挂 copy-fail-shake 0.34s`,
+          !!r && r.cls.includes('copy-failed') && r.anim === 'copy-fail-shake' && r.dur === '0.34s',
+          r ? `cls=${r.cls} anim=${r.anim} dur=${r.dur}` : JSON.stringify(r),
+        );
+      },
+      '动效-复制失败抖动',
+    );
+  }
+
+  // ============================================================
+  // 第二轮动效补全（2026-12-20）：山月徽记一笔画入场、搜索弹层键盘
+  // 激活态、目录悬停/激活底、修订行分隔；同样逐条先心里有故障注入目标。
+  // ============================================================
+  {
+    // ㊲ 首页山月徽记：山脊 / 轨道分别挂 moon-draw（0.92s，轨道延迟 0.14s），
+    //    基线淡入 0.42s 延迟 0.5s。pathLength=1 归一后 dashoffset 1→0。
+    await runPage(
+      `${BASE}/`,
+      async (cdp, label) => {
+        const r = await evaluate(
+          cdp,
+          `(() => {
+            const pick = (sel) => {
+              const el = document.querySelector(sel);
+              if (!el) return null;
+              const cs = getComputedStyle(el);
+              return { anim: cs.animationName, dur: cs.animationDuration, delay: cs.animationDelay, dasharray: cs.strokeDasharray, dashoffset: cs.strokeDashoffset };
+            };
+            return { ridge: pick('.masthead-moon .moon-mark-ridge'), orbit: pick('.masthead-moon .moon-mark-orbit'), base: pick('.masthead-moon .moon-mark-base') };
+          })()`,
+        );
+        check(
+          `${label}: 山脊与轨道挂 moon-draw 0.92s，轨道晚 0.14s 起笔`,
+          !!r && !!r.ridge && !!r.orbit && r.ridge.anim === 'moon-draw' && r.ridge.dur === '0.92s' && r.ridge.delay === '0s' && r.orbit.anim === 'moon-draw' && r.orbit.delay === '0.14s' && r.ridge.dasharray === '1px',
+          r && r.ridge && r.orbit ? `ridge ${r.ridge.anim} ${r.ridge.dur}/${r.ridge.delay} | orbit ${r.orbit.anim}/${r.orbit.delay}` : JSON.stringify(r),
+        );
+        check(
+          `${label}: 基线挂 moon-base-in 0.42s 延迟 0.5s，动画结束后完整可见`,
+          // dashoffset 在动画收尾一帧里可能是 1.23e-05px 这类浮点尾数，按数值容差判到位
+          !!r && !!r.base && r.base.anim === 'moon-base-in' && r.base.dur === '0.42s' && r.base.delay === '0.5s' && r.ridge && r.orbit && Math.abs(parseFloat(r.ridge.dashoffset)) <= 0.01 && Math.abs(parseFloat(r.orbit.dashoffset)) <= 0.01 && Math.abs(parseFloat(r.ridge.dasharray)) <= 1.01,
+          r ? `base ${r.base && r.base.anim} ${r.base && r.base.dur} delay=${r.base && r.base.delay} dashoffset=${r.ridge && r.ridge.dashoffset}/${r.orbit && r.orbit.dashoffset}` : JSON.stringify(r),
+        );
+      },
+      '动效-山月徽记一笔画入场',
+    );
+
+    // ㊳ 徽记描线只作用于首页刊头：文章页小印记保持静止（无 moon-draw）
+    await runPage(
+      `${BASE}/posts/blog-build-notes/`,
+      async (cdp, label) => {
+        const r = await evaluate(
+          cdp,
+          `(() => {
+            const el = document.querySelector('.post-imprint-mark .moon-mark-ridge');
+            if (!el) return { error: 'missing-imprint' };
+            const cs = getComputedStyle(el);
+            return { anim: cs.animationName, dasharray: cs.strokeDasharray };
+          })()`,
+        );
+        check(
+          `${label}: 文章页小印记不参与描线入场`,
+          !!r && !r.error && r.anim === 'none' && r.dasharray === 'none',
+          r && !r.error ? `anim=${r.anim} dasharray=${r.dasharray}` : JSON.stringify(r),
+        );
+      },
+      '动效-小印记保持静止',
+    );
+
+    // ㊴ 徽记入场在 reduced-motion 下彻底停用（animation:none），但图形完整（dashoffset 0 / opacity 1）
+    await runPage(
+      `${BASE}/`,
+      async (cdp, label) => {
+        await cdp.send('Emulation.setEmulatedMedia', {
+          media: 'screen',
+          features: [
+            { name: 'prefers-color-scheme', value: 'light' },
+            { name: 'prefers-reduced-motion', value: 'reduce' },
+          ],
+        });
+        await cdp.send('Page.reload');
+        await sleep(260);
+        const r = await evaluate(
+          cdp,
+          `(() => {
+            const pick = (sel) => {
+              const el = document.querySelector(sel);
+              if (!el) return null;
+              const cs = getComputedStyle(el);
+              return { anim: cs.animationName, dashoffset: cs.strokeDashoffset, opacity: cs.opacity };
+            };
+            return { ridge: pick('.masthead-moon .moon-mark-ridge'), orbit: pick('.masthead-moon .moon-mark-orbit'), base: pick('.masthead-moon .moon-mark-base') };
+          })()`,
+        );
+        check(
+          `${label}: reduced-motion 下描线动画停用且图形完整`,
+          !!r && !!r.ridge && !!r.orbit && r.ridge.anim === 'none' && r.orbit.anim === 'none' && r.base.anim === 'none' && r.ridge.dashoffset === '0px' && r.orbit.dashoffset === '0px' && r.base.opacity === '1',
+          r ? `ridge ${r.ridge.anim}/${r.ridge.dashoffset} orbit ${r.orbit.anim}/${r.orbit.dashoffset} base ${r.base.anim}/${r.base.opacity}` : JSON.stringify(r),
+        );
+      },
+      '动效-徽记 reduced-motion 停用',
+    );
+
+    // ㊵ 搜索弹层键盘激活项：ArrowDown 后 .active 左侧长出 2px 朱砂条，标题变朱砂
+    await runPage(
+      `${BASE}/`,
+      async (cdp, label) => {
+        await evaluate(
+          cdp,
+          `(() => { const i = document.querySelector('.header-search-input'); i.focus(); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); })()`,
+        );
+        await sleep(650);
+        await evaluate(
+          cdp,
+          `(() => { const i = document.querySelector('.header-search-input'); i.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })); })()`,
+        );
+        await sleep(300);
+        const r = await evaluate(
+          cdp,
+          `(() => {
+            const a = document.querySelector('.search-popover-item.active');
+            if (!a) return { error: 'no-active' };
+            const b = getComputedStyle(a, '::before');
+            const t = getComputedStyle(a.querySelector('.search-popover-title'));
+            const first = a.parentElement && a.parentElement.parentElement ? a.parentElement.parentElement.querySelector('.search-popover-item:not(.active)') : null;
+            const fb = first ? getComputedStyle(first, '::before') : null;
+            return { beforeTf: b.transform, beforeBg: b.backgroundColor, beforeW: b.width, titleColor: t.color, inactiveTf: fb ? fb.transform : null };
+          })()`,
+        );
+        check(
+          `${label}: 键盘激活的搜索项有朱砂细条与朱砂标题，未激活项没有`,
+          !!r && !r.error && /^matrix\(1, 0, 0, 1,/.test(r.beforeTf) && r.beforeBg === 'rgb(180, 68, 31)' && r.beforeW === '2px' && r.titleColor === 'rgb(180, 68, 31)' && r.inactiveTf && /^matrix\(1, 0, 0, 0,/.test(r.inactiveTf),
+          r && !r.error ? `active=${r.beforeTf} ${r.beforeBg} title=${r.titleColor} inactive=${r.inactiveTf}` : JSON.stringify(r),
+        );
+      },
+      '动效-搜索弹层键盘激活条',
+    );
+
+    // ㊶ 目录激活与悬停底：激活项朱砂字 + 70% 暖底，悬停未激活项有 55% 暖底
+    await runPage(
+      `${BASE}/posts/blog-build-notes/`,
+      async (cdp, label) => {
+        await evaluate(
+          cdp,
+          `(() => { const el = document.getElementById('主题切换'); if (el) { const y = window.scrollY + el.getBoundingClientRect().top - window.innerHeight * 0.2; window.scrollTo(0, y); } })()`,
+        );
+        await sleep(800);
+        const active = await evaluate(
+          cdp,
+          `(() => {
+            const a = document.querySelector('.toc-list a.active');
+            if (!a) return { error: 'no-active' };
+            const cs = getComputedStyle(a);
+            return { color: cs.color, bg: cs.backgroundColor, radius: cs.borderRadius };
+          })()`,
+        );
+        check(
+          `${label}: 目录激活项带圆角暖底且文字为朱砂`,
+          !!active && !active.error && active.color === 'rgb(180, 68, 31)' && active.bg.includes('0.7') && active.radius === '6px',
+          active && !active.error ? `color=${active.color} bg=${active.bg} radius=${active.radius}` : JSON.stringify(active),
+        );
+        const box = await evaluate(
+          cdp,
+          `(() => { const a = [...document.querySelectorAll('.toc-list a')].find((x) => !x.classList.contains('active')); if (!a) return null; const r = a.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })()`,
+        );
+        if (box) await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: box.x, y: box.y });
+        await sleep(320);
+        const hovered = await evaluate(
+          cdp,
+          `(() => { const a = [...document.querySelectorAll('.toc-list a')].find((x) => x.matches(':hover')); if (!a) return null; const cs = getComputedStyle(a); return { color: cs.color, bg: cs.backgroundColor }; })()`,
+        );
+        check(
+          `${label}: 悬停未激活目录项时文字转墨色并浮出浅暖底`,
+          !!hovered && hovered.color === 'rgb(36, 31, 24)' && hovered.bg.includes('0.55'),
+          hovered ? `color=${hovered.color} bg=${hovered.bg}` : JSON.stringify(hovered),
+        );
+      },
+      '动效-目录激活与悬停底',
+    );
+
+    // ㊷ 文章底部修订记录：虚线分隔出「首次发布」元信息区
+    await runPage(
+      `${BASE}/posts/blog-build-notes/`,
+      async (cdp, label) => {
+        const r = await evaluate(
+          cdp,
+          `(() => {
+            const el = document.querySelector('.post-revision');
+            if (!el) return null;
+            const cs = getComputedStyle(el);
+            const b = getComputedStyle(el, '::before');
+            return { position: cs.position, style: b.borderTopStyle, width: b.borderTopWidth, top: b.top, elTop: b.position === 'absolute' ? 'abs' : b.position };
+          })()`,
+        );
+        check(
+          `${label}: 修订记录上方有绝对定位的 1px 虚线分隔（不占流、不改盒高）`,
+          !!r && r.position === 'relative' && r.style === 'dashed' && r.width === '1px' && r.top === '-7px',
+          r ? `${r.width} ${r.style} top=${r.top}` : JSON.stringify(r),
+        );
+      },
+      'UI-文章修订记录分隔',
+    );
+  }
+
+  // ============================================================
+  // 第三轮（2026-12-20）：首页收尾入口的可点线索、系列内导航方向反馈。
+  // ============================================================
+  {
+    // ㊸ 首页「全部主题」收尾链接：默认可点（下划线 + ink-2），悬停转朱砂
+    await runPage(
+      `${BASE}/`,
+      async (cdp, label) => {
+        await evaluate(cdp, `document.documentElement.style.scrollBehavior = 'auto'; window.scrollTo(0, document.documentElement.scrollHeight);`);
+        await sleep(400);
+        const base = await evaluate(
+          cdp,
+          `(() => {
+            const a = document.querySelector('.topic-all a');
+            if (!a) return null;
+            const cs = getComputedStyle(a);
+            return { color: cs.color, line: cs.textDecorationLine, style: cs.textDecorationStyle, thickness: cs.textDecorationThickness, offset: cs.textUnderlineOffset, before: getComputedStyle(a, '::after').content };
+          })()`,
+        );
+        check(
+          `${label}: 「全部主题」入口默认可辨（下划线 + ink-2），不挂伪元素尾巴`,
+          !!base && base.color === 'rgb(87, 79, 68)' && base.line === 'underline' && base.before === 'none',
+          base ? `color=${base.color} line=${base.line} ::after=${base.before}` : JSON.stringify(base),
+        );
+        const box = await evaluate(
+          cdp,
+          `(() => { const a = document.querySelector('.topic-all a'); if (!a) return null; const r = a.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })()`,
+        );
+        if (box) await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: box.x, y: box.y });
+        await sleep(320);
+        const hover = await evaluate(
+          cdp,
+          `(() => { const a = document.querySelector('.topic-all a'); if (!a) return null; const cs = getComputedStyle(a); return { color: cs.color, decoColor: cs.textDecorationColor }; })()`,
+        );
+        check(
+          `${label}: 悬停「全部主题」时文字与下划线一起转朱砂`,
+          !!hover && hover.color === 'rgb(180, 68, 31)' && hover.decoColor === 'rgb(180, 68, 31)',
+          hover ? `color=${hover.color} deco=${hover.decoColor}` : JSON.stringify(hover),
+        );
+      },
+      'UI-首页全部主题入口',
+    );
+
+    // ㊹ 首页「全部专题 · 全部系列」：两个链接均具可点样式；分隔点两侧文本空白正常（不受伪元素/弹性盒影响）
+    await runPage(
+      `${BASE}/`,
+      async (cdp, label) => {
+        const r = await evaluate(
+          cdp,
+          `(() => {
+            const p = document.querySelector('.trails-all');
+            if (!p) return null;
+            const links = [...p.querySelectorAll('a')];
+            const span = p.querySelector('span');
+            return {
+              texts: links.map((a) => a.textContent.trim()),
+              lines: links.map((a) => getComputedStyle(a).textDecorationLine),
+              afterContent: links.map((a) => getComputedStyle(a, '::after').content),
+              display: links.map((a) => getComputedStyle(a).display),
+              spanWidth: span ? +span.getBoundingClientRect().width.toFixed(1) : null,
+              // 两个链接之间的总空白：span 「 · 」含它两侧的空格，自己的盒子
+              // 就横跨整段留白，所以量 a2.left - a1.right，不能量 span.right → a2.left。
+              gapBetweenLinks: links[1] ? +(links[1].getBoundingClientRect().left - links[0].getBoundingClientRect().right).toFixed(1) : null,
+              spanInsideGap: span && links[1] ? span.getBoundingClientRect().left >= links[0].getBoundingClientRect().right - 0.5 && span.getBoundingClientRect().right <= links[1].getBoundingClientRect().left + 0.5 : null,
+            };
+          })()`,
+        );
+        check(
+          `${label}: 全部专题/全部系列两链接都有下划线，不插伪元素箭头`,
+          !!r && r.texts.join('|') === '全部专题|全部系列' && r.lines.every((x) => x === 'underline') && r.afterContent.every((x) => x === 'none'),
+          r ? `texts=${r.texts.join('|')} lines=${r.lines.join(',')} after=${r.afterContent.join(',')}` : JSON.stringify(r),
+        );
+        check(
+          `${label}: 「 · 」分隔点在两链接之间且两侧留白未被折叠`,
+          !!r && r.gapBetweenLinks !== null && r.gapBetweenLinks > 2 && r.spanInsideGap === true && r.display.every((x) => x === 'inline'),
+          r ? `gap=${r.gapBetweenLinks}px spanW=${r.spanWidth} inside=${r.spanInsideGap} display=${r.display.join(',')}` : JSON.stringify(r),
+        );
+      },
+      'UI-首页全部专题入口',
+    );
+
+    // ㊺ 文章底部系列内「系列上一篇/下一篇」：悬停变色并沿方向轻移，补全此前零反馈的导航
+    await runPage(
+      `${BASE}/posts/cli-find-with-rg-fzf/`,
+      async (cdp, label) => {
+        await evaluate(cdp, `document.documentElement.style.scrollBehavior = 'auto'; window.scrollTo(0, document.documentElement.scrollHeight);`);
+        await sleep(500);
+        const read = async (sel) => {
+          const box = await evaluate(
+            cdp,
+            `(() => { const a = document.querySelector(${JSON.stringify(sel)}); if (!a) return null; const r = a.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })()`,
+          );
+          if (!box) return { missing: true };
+          await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: box.x, y: box.y });
+          await sleep(360);
+          return evaluate(
+            cdp,
+            `(() => { const a = document.querySelector(${JSON.stringify(sel)}); if (!a) return null; const cs = getComputedStyle(a); const d = getComputedStyle(a.querySelector('.post-series-step-dir')); return { color: cs.color, tf: cs.transform, dirColor: d.color }; })()`,
+          );
+        };
+        const prev = await read('.post-series-step.prev');
+        check(
+          `${label}: 悬停「系列上一篇」变朱砂并向左微移 2px`,
+          !!prev && !prev.missing && prev.color === 'rgb(180, 68, 31)' && prev.dirColor === 'rgb(180, 68, 31)' && prev.tf === 'matrix(1, 0, 0, 1, -2, 0)',
+          JSON.stringify(prev),
+        );
+      },
+      '动效-系列内导航反馈',
+    );
+  }
+
+  // ============================================================
+  // 第四轮（2026-12-20）：移动端目录抽屉焦点管理与 Tab 循环、返回按钮箭头方向反馈。
+  // ============================================================
+  {
+    // ㊻ 打开抽屉：焦点自动进入第一项；Tab 在面板内循环；Esc 关闭后焦点回到触发按钮；
+    //    焦点移动不把背景滚偏（preventScroll）。
+    await runPage(
+      `${BASE}/posts/blog-build-notes/`,
+      async (cdp, label) => {
+        await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: false });
+        await sleep(350);
+        await evaluate(cdp, `window.scrollTo(0, 500)`);
+        await sleep(200);
+        const active = () => evaluate(
+          cdp,
+          `(() => { const a = document.activeElement; return { tag: a && a.tagName, id: a && a.id, inPanel: !!(a && a.closest && a.closest('#toc-panel')), text: (a && a.textContent || '').trim().slice(0, 24), expanded: document.getElementById('toc-toggle').getAttribute('aria-expanded'), scrollY: Math.round(window.scrollY) }; })()`,
+        );
+        await evaluate(cdp, `document.getElementById('toc-toggle').click()`);
+        await sleep(360);
+        const opened = await active();
+        check(
+          `${label}: 打开目录抽屉后焦点进入第一项且背景不滚动`,
+          !!opened && opened.inPanel === true && opened.text === '为什么是 Astro' && opened.expanded === 'true' && opened.scrollY === 500,
+          JSON.stringify(opened),
+        );
+        // 末项 Tab 回卷到首项
+        await evaluate(cdp, `(() => { const a = [...document.querySelectorAll('#toc-panel a')]; a[a.length - 1].focus(); })()`);
+        await sleep(80);
+        await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+        await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+        await sleep(140);
+        const wrapped = await active();
+        check(
+          `${label}: 抽屉末项按 Tab 回到首项（焦点不逃到被遮罩的背景）`,
+          !!wrapped && wrapped.inPanel === true && wrapped.text === '为什么是 Astro',
+          JSON.stringify(wrapped),
+        );
+        // 首项 Shift+Tab 绕回末项
+        await evaluate(cdp, `document.querySelector('#toc-panel a').focus()`);
+        await sleep(80);
+        await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, modifiers: 8 });
+        await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, modifiers: 8 });
+        await sleep(140);
+        const wrappedBack = await active();
+        check(
+          `${label}: 抽屉首项按 Shift+Tab 绕回末项`,
+          !!wrappedBack && wrappedBack.inPanel === true && wrappedBack.tag === 'A' && wrappedBack.text === '一些心得',
+          JSON.stringify(wrappedBack),
+        );
+        // Esc 关闭并把焦点还给触发按钮
+        await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+        await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+        await sleep(320);
+        const closed = await active();
+        check(
+          `${label}: Esc 关闭抽屉后焦点回到「目录」按钮`,
+          !!closed && closed.id === 'toc-toggle' && closed.expanded === 'false' && closed.scrollY === 500,
+          JSON.stringify(closed),
+        );
+      },
+      '交互-目录抽屉焦点管理',
+    );
+
+    // ㊼ 返回按钮：悬停时左侧箭头向左微移 2px，颜色转朱砂（真实鼠标命中，与字标月亮断言同法）
+    await runPage(
+      `${BASE}/posts/blog-build-notes/`,
+      async (cdp, label) => {
+        const base = await evaluate(
+          cdp,
+          `(() => { const b = document.querySelector('.post-back'); if (!b) return null; const s = b.querySelector('svg'); return { tf: getComputedStyle(s).transform, color: getComputedStyle(b).color, transition: getComputedStyle(s).transition }; })()`,
+        );
+        check(
+          `${label}: 返回按钮箭头默认为原位置且带 0.15s 位移过渡`,
+          !!base && base.tf === 'none' && base.color === 'rgb(87, 79, 68)' && base.transition.includes('transform 0.15s'),
+          base ? `tf=${base.tf} color=${base.color} tr=${base.transition}` : JSON.stringify(base),
+        );
+        const box = await evaluate(
+          cdp,
+          `(() => { const b = document.querySelector('.post-back'); const r = b.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })()`,
+        );
+        if (box) await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: box.x, y: box.y });
+        await sleep(380);
+        const hovered = await evaluate(
+          cdp,
+          `(() => { const b = document.querySelector('.post-back'); const s = b.querySelector('svg'); return { tf: getComputedStyle(s).transform, color: getComputedStyle(b).color, bg: getComputedStyle(b).backgroundColor }; })()`,
+        );
+        check(
+          `${label}: 悬停返回按钮时箭头向左微移 2px 且文字转朱砂`,
+          !!hovered && /matrix\(1, 0, 0, 1, -2, 0\)/.test(hovered.tf) && hovered.color === 'rgb(180, 68, 31)' && hovered.bg === 'rgb(239, 231, 213)',
+          hovered ? `tf=${hovered.tf} color=${hovered.color} bg=${hovered.bg}` : JSON.stringify(hovered),
+        );
+        await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 900, y: 500 });
+        await sleep(380);
+        const after = await evaluate(cdp, `(() => { const b = document.querySelector('.post-back'); return { tf: getComputedStyle(b.querySelector('svg')).transform, color: getComputedStyle(b).color }; })()`);
+        check(
+          `${label}: 移开鼠标后箭头与颜色复位`,
+          !!after && after.tf === 'none' && after.color === 'rgb(87, 79, 68)',
+          after ? `tf=${after.tf} color=${after.color}` : JSON.stringify(after),
+        );
+      },
+      '动效-返回按钮箭头反馈',
+    );
+  }
+
+  // ============================================================
+  // 第五轮（2026-12-20）：回到顶部浮动按钮——首屏隐藏、滚动出现且可聚焦、
+  // 悬停转朱砂并上提箭头、点击平滑回顶并还焦点给正文、reduced-motion 瞬跳、打印隐藏。
+  // ============================================================
+  {
+    // ㊽ 默认（文章顶部）：按钮不可见、不可 Tab；滚过阈值后可见且可聚焦
+    await runPage(
+      `${BASE}/posts/cli-find-with-rg-fzf/`,
+      async (cdp, label) => {
+        const read = () =>
+          evaluate(
+            cdp,
+            `(() => {
+              const b = document.getElementById('back-to-top');
+              if (!b) return { error: 'missing' };
+              const cs = getComputedStyle(b);
+              const svg = b.querySelector('svg');
+              return { cls: b.className, vis: cs.visibility, opacity: parseFloat(cs.opacity), tabIndex: b.tabIndex, aria: b.getAttribute('aria-label'), svgTf: svg ? getComputedStyle(svg).transform : null, w: Math.round(b.getBoundingClientRect().width), h: Math.round(b.getBoundingClientRect().height) };
+            })()`,
+          );
+        const top = await read();
+        check(
+          `${label}: 回到顶部按钮初始隐藏、不占 Tab 顺序且为 44×44`,
+          !!top && !top.error && top.cls === 'back-to-top' && top.vis === 'hidden' && top.opacity === 0 && top.tabIndex === -1 && top.aria === '回到顶部' && top.w === 44 && top.h === 44,
+          JSON.stringify(top),
+        );
+        await evaluate(cdp, `document.documentElement.style.scrollBehavior = 'auto'; window.scrollTo(0, 800);`);
+        await sleep(420);
+        const shown = await read();
+        check(
+          `${label}: 向下滚过 640px 后按钮可见且进入 Tab 顺序`,
+          !!shown && shown.cls.includes('visible') && shown.vis === 'visible' && shown.opacity === 1 && shown.tabIndex === 0,
+          JSON.stringify(shown),
+        );
+        // 悬停：文字转朱砂、箭头整体上移 2px（基础已是正上方 ↑，不能倒转成 →）
+        const box = await evaluate(
+          cdp,
+          `(() => { const r = document.getElementById('back-to-top').getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })()`,
+        );
+        if (box) await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: box.x, y: box.y });
+        await sleep(400);
+        const hover = await read();
+        check(
+          `${label}: 悬停回到顶部时变朱砂且箭头向上轻提（保持正上方朝向）`,
+          !!hover && hover.svgTf === 'matrix(0, 1, -1, 0, 0, -2)',
+          hover ? `svgTf=${hover.svgTf}` : JSON.stringify(hover),
+        );
+        // 点击：平滑回顶、按钮隐藏、焦点落到主内容
+        await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 600, y: 500 });
+        await evaluate(cdp, `document.getElementById('back-to-top').click()`);
+        await sleep(1500);
+        const end = await read();
+        const pos = await evaluate(cdp, `({ y: Math.round(window.scrollY), active: document.activeElement && (document.activeElement.id || document.activeElement.tagName) })`);
+        check(
+          `${label}: 点击后回到页面顶部，按钮隐藏，焦点回到正文 main`,
+          !!end && end.vis === 'hidden' && end.tabIndex === -1 && pos.y === 0 && pos.active === 'main',
+          `${JSON.stringify(end)} pos=${JSON.stringify(pos)}`,
+        );
+      },
+      '交互-回到顶部按钮',
+    );
+
+    // ㊾ 关闭/极短页不出现；reduced-motion 点击瞬时到顶；打印时隐藏
+    await runPage(
+      `${BASE}/posts/cli-find-with-rg-fzf/`,
+      async (cdp, label) => {
+        await cdp.send('Emulation.setEmulatedMedia', {
+          media: 'screen',
+          features: [
+            { name: 'prefers-color-scheme', value: 'light' },
+            { name: 'prefers-reduced-motion', value: 'reduce' },
+          ],
+        });
+        await cdp.send('Page.reload');
+        await sleep(700);
+        await evaluate(cdp, `window.scrollTo(0, 900)`);
+        await sleep(350);
+        await evaluate(cdp, `document.getElementById('back-to-top').click()`);
+        await sleep(120);
+        const y = await evaluate(cdp, `Math.round(window.scrollY)`);
+        check(
+          `${label}: reduced-motion 下点击立即回到顶部（120ms 内 y=0）`,
+          y === 0,
+          `y=${y}`,
+        );
+        await cdp.send('Emulation.setEmulatedMedia', {
+          media: 'print',
+          features: [{ name: 'prefers-color-scheme', value: 'dark' }],
+        });
+        await sleep(220);
+        const display = await evaluate(cdp, `getComputedStyle(document.getElementById('back-to-top')).display`);
+        check(
+          `${label}: 打印时隐藏回到顶部按钮`,
+          display === 'none',
+          `display=${display}`,
+        );
+      },
+      '交互-回到顶部减少动效与打印',
+    );
+  }
+
+  // ============================================================
+  // 第六轮（2026-12-20）：相关文章行滚动错峰入场、文章底部中文标签字体修正。
+  // ============================================================
+  {
+    // ㊿ 相关文章区块进入视口时，各条相关文章从下方 8px 逐条错峰落位；
+    //    动画结束全部 opacity 1、transform none。
+    await runPage(
+      `${BASE}/posts/cli-find-with-rg-fzf/`,
+      async (cdp, label) => {
+        const before = await evaluate(
+          cdp,
+          `(() => { const rel = document.querySelector('.related'); const lis = [...document.querySelectorAll('.related-list li')]; if (!rel || !lis.length) return null; return { relCls: rel.className, items: lis.map((li) => { const cs = getComputedStyle(li); return { opacity: cs.opacity, tf: cs.transform }; }) }; })()`,
+        );
+        check(
+          `${label}: 未进入视口时相关文章条目保持隐藏并下移 8px`,
+          !!before && before.relCls.includes('reveal') && !before.relCls.includes('is-visible') && before.items.length >= 3 && before.items.every((x) => x.opacity === '0' && x.tf === 'matrix(1, 0, 0, 1, 0, 8)'),
+          before ? `rel=${before.relCls} items=${before.items.map((x) => x.opacity + '/' + x.tf).join(' | ')}` : JSON.stringify(before),
+        );
+        await evaluate(cdp, `document.documentElement.style.scrollBehavior = 'auto'; window.scrollTo(0, document.documentElement.scrollHeight - 1000);`);
+        await sleep(260);
+        const mid = await evaluate(
+          cdp,
+          `(() => { const rel = document.querySelector('.related'); const lis = [...document.querySelectorAll('.related-list li')]; return { relCls: rel.className, items: lis.slice(0, 3).map((li) => { const cs = getComputedStyle(li); return { anim: cs.animationName, dur: cs.animationDuration, delay: cs.animationDelay, opacity: parseFloat(cs.opacity) }; }) }; })()`,
+        );
+        check(
+          `${label}: 滚入视口后相关文章行挂 related-row-in 0.38s 并按 0/70/140ms 错峰`,
+          !!mid && mid.relCls.includes('is-visible') && mid.items.length >= 3 && mid.items.every((x) => x.anim === 'related-row-in' && x.dur === '0.38s') && mid.items[0].delay === '0s' && mid.items[1].delay === '0.07s' && mid.items[2].delay === '0.14s',
+          mid ? mid.items.map((x) => `${x.anim} ${x.dur} delay=${x.delay} opacity=${x.opacity.toFixed(2)}`).join(' | ') : JSON.stringify(mid),
+        );
+        await sleep(900);
+        const settled = await evaluate(
+          cdp,
+          `[...document.querySelectorAll('.related-list li')].map((li) => { const cs = getComputedStyle(li); return { opacity: cs.opacity, tf: cs.transform }; })`,
+        );
+        check(
+          `${label}: 错峰动画结束后相关文章全部完全可见（无残留位移或透明）`,
+          // animation-fill-mode both 的终态 transform:none 计算值是单位矩阵，不是字符串 none
+          Array.isArray(settled) && settled.length >= 3 && settled.every((x) => x.opacity === '1' && (x.tf === 'none' || x.tf === 'matrix(1, 0, 0, 1, 0, 0)')),
+          JSON.stringify(settled),
+        );
+      },
+      '动效-相关文章错峰入场',
+    );
+
+    // 51 中文标签不再误用纯西文等宽栈：系列标题/方向标签用界面无衬线，数字计数保留等宽
+    await runPage(
+      `${BASE}/posts/cli-find-with-rg-fzf/`,
+      async (cdp, label) => {
+        const r = await evaluate(
+          cdp,
+          `(() => {
+            const first = (sel) => { const el = document.querySelector(sel); return el ? getComputedStyle(el).fontFamily.split(',')[0].replace(/["']/g, '') : null; };
+            return { seriesTitle: first('.post-series-nav-title'), count: first('.post-series-nav-count'), dir: first('.post-series-step-dir'), navDir: first('.post-nav-dir') };
+          })()`,
+        );
+        check(
+          `${label}: 系列标题/方向小标用 Geist 界面字体，计数用等宽字体`,
+          !!r && r.seriesTitle === 'Geist Variable' && r.dir === 'Geist Variable' && r.navDir === 'Geist Variable' && r.count === 'ui-monospace',
+          JSON.stringify(r),
+        );
+      },
+      'UI-文章导航中文字体修正',
+    );
+  }
+
+  // ============================================================
+  // 第七轮（2026-12-20）：中文混排字体收口——含中文的元信息/标签用界面无衬线，
+  // 纯英文/数字的标记继续等宽，避免「等宽里混回退字」。
+  // ============================================================
+  {
+    await runPage(
+      `${BASE}/posts/cli-find-with-rg-fzf/`,
+      async (cdp, label) => {
+        const fonts = await evaluate(
+          cdp,
+          `(() => {
+            const first = (sel) => { const el = document.querySelector(sel); return el ? getComputedStyle(el).fontFamily.split(',')[0].replace(/["']/g, '') : null; };
+            const before = document.querySelector('.post-meta') ? getComputedStyle(document.querySelector('.post-meta'), '::before').fontFamily.split(',')[0].replace(/["']/g, '') : null;
+            return { meta: first('.post-meta'), metaBefore: before, seriesTitle: first('.post-series-nav-title'), stepDir: first('.post-series-step-dir'), navDir: first('.post-nav-dir'), tocTitle: first('.toc-title') };
+          })()`,
+        );
+        check(
+          `${label}: 含中文的题头元信息与系列/上下篇/目录标签用界面无衬线，FIELD NOTE 前缀保留等宽`,
+          !!fonts && fonts.meta === 'Geist Variable' && fonts.metaBefore === 'ui-monospace' && fonts.seriesTitle === 'Geist Variable' && fonts.stepDir === 'Geist Variable' && fonts.navDir === 'Geist Variable' && fonts.tocTitle === 'Geist Variable',
+          JSON.stringify(fonts),
+        );
+      },
+      'UI-正文元信息中文字体',
+    );
+
+    await runPage(
+      `${BASE}/`,
+      async (cdp, label) => {
+        await evaluate(cdp, `document.documentElement.style.scrollBehavior = 'auto'; window.scrollTo(0, document.documentElement.scrollHeight);`);
+        await sleep(450);
+        const fonts = await evaluate(
+          cdp,
+          `(() => {
+            const first = (sel) => { const el = document.querySelector(sel); return el ? getComputedStyle(el).fontFamily.split(',')[0].replace(/["']/g, '') : null; };
+            return { trailCount: first('.trail-count'), trailIndex: document.querySelector('.trail-list a') ? getComputedStyle(document.querySelector('.trail-list a'), '::before').fontFamily.split(',')[0].replace(/["']/g, '') : null, mastheadKicker: first('.masthead-kicker'), yearLabel: first('.year-label') };
+          })()`,
+        );
+        check(
+          `${label}: 首页「N 篇」计数改用界面字体，纯数字序号与英文期号仍用等宽`,
+          !!fonts && fonts.trailCount === 'Geist Variable' && fonts.trailIndex === 'ui-monospace' && fonts.mastheadKicker === 'ui-monospace',
+          JSON.stringify(fonts),
+        );
+        // 搜索弹层：输入以打开面板，检查元信息与分组名
+        await evaluate(cdp, `(() => { const i = document.querySelector('.header-search-input'); i.focus(); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+        await sleep(500);
+        const pop = await evaluate(
+          cdp,
+          `(() => {
+            const first = (sel) => { const el = document.querySelector(sel); return el ? getComputedStyle(el).fontFamily.split(',')[0].replace(/["']/g, '') : null; };
+            return { group: first('.search-popover-group-label') };
+          })()`,
+        );
+        check(
+          `${label}: 搜索弹层分组名「页面/标签/…」用界面无衬线（不再回退系统字体）`,
+          !!pop && pop.group === 'Geist Variable',
+          JSON.stringify(pop),
+        );
+      },
+      'UI-首页与搜索弹层中文字体',
+    );
+
+    await runPage(
+      `${BASE}/no-such-page/`,
+      async (cdp, label) => {
+        const r = await evaluate(
+          cdp,
+          `(() => { const time = document.querySelector('.not-found-list time'); const code = document.querySelector('.not-found code'); const first = (el) => el ? getComputedStyle(el).fontFamily.split(',')[0].replace(/["']/g, '') : null; return { time: first(time), code: first(code) }; })()`,
+        );
+        check(
+          `${label}: 404 页日期「年月日」用界面字体，404 NOT_FOUND 英文码保持等宽`,
+          !!r && r.time === 'Geist Variable' && r.code === 'ui-monospace',
+          JSON.stringify(r),
+        );
+      },
+      'UI-404 页中文字体',
+    );
+  }
+
+  // ============================================================
+  // 第八轮（2026-12-20）：主题切换补全下划线/焦点描边过渡；页头导航键盘聚焦划出下划线。
+  // ============================================================
+  {
+    // 52 主题切换期间，全站颜色过渡属性清单包含 text-decoration-color 与 outline-color
+    await runPage(
+      `${BASE}/`,
+      async (cdp, label) => {
+        const before = await evaluate(
+          cdp,
+          `(() => { const a = document.querySelector('.colophon a'); return a ? { tp: getComputedStyle(a).transitionProperty } : null; })()`,
+        );
+        await evaluate(cdp, `document.getElementById('theme-toggle').click()`);
+        await sleep(90);
+        const mid = await evaluate(
+          cdp,
+          `(() => { const a = document.querySelector('.colophon a'); const root = document.documentElement; return { sw: root.classList.contains('theme-switching'), tp: getComputedStyle(a).transitionProperty, td: getComputedStyle(a).transitionDuration }; })()`,
+        );
+        check(
+          `${label}: 主题切换期间全站过渡含 text-decoration-color 与 outline-color（0.3s）`,
+          !!mid && mid.sw === true && mid.tp.includes('text-decoration-color') && mid.tp.includes('outline-color') && mid.td.includes('0.3s') && mid.tp.includes('background-color'),
+          mid ? `tp=${mid.tp} td=${mid.td}` : JSON.stringify(mid),
+        );
+      },
+      '动效-主题切换补全颜色过渡',
+    );
+
+    // 53 页头导航：非当前页链接在真实 Tab 聚焦时 ::after 下划线展开到 scaleX(1)（与 hover 同反馈）
+    await runPage(
+      `${BASE}/`,
+      async (cdp, label) => {
+        for (let k = 0; k < 3; k += 1) {
+          await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+          await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+          await sleep(300);
+        }
+        const r = await evaluate(
+          cdp,
+          `(() => { const a = document.activeElement; if (!a || !a.closest('.site-nav')) return { error: 'not-nav', tag: a && a.tagName }; const af = getComputedStyle(a, '::after'); return { text: a.textContent.trim(), fv: a.matches(':focus-visible'), tf: af.transform, tr: af.transition }; })()`,
+        );
+        check(
+          `${label}: 键盘 Tab 到页头导航项时下划线展开（scaleX 1，0.22s）`,
+          !!r && !r.error && r.fv === true && r.tf.startsWith('matrix(1,') && r.tr.includes('transform 0.22s'),
+          r ? `${r.text} fv=${r.fv} tf=${r.tf} tr=${r.tr}` : JSON.stringify(r),
+        );
+      },
+      '动效-导航键盘聚焦下划线',
+    );
+  }
+
+  // ============================================================
+  // 第九轮（2026-12-20）：正文二级标题 § 滚动驱动入场（带回退与减少动效停用）、
+  // 系列上/下一篇按压反馈。
+  // ============================================================
+  {
+    // 54 § 标记：支持 scroll-driven animation 时，视口外章节的 § 处于进度起点（opacity .25、左移 6px）；
+    //    滚动进入后回到完整呈现；prefers-reduced-motion 下不启用动画、直接完整可见。
+    await runPage(
+      `${BASE}/posts/blog-build-notes/`,
+      async (cdp, label) => {
+        const supports = await evaluate(cdp, `CSS.supports('animation-timeline', 'view()')`);
+        const start = await evaluate(
+          cdp,
+          `(() => {
+            const h2 = [...document.querySelectorAll('.prose h2')].find((h) => h.getBoundingClientRect().top > window.innerHeight);
+            if (!h2) return null;
+            const cs = getComputedStyle(h2, '::before');
+            return { anim: cs.animationName, timeline: cs.animationTimeline, opacity: parseFloat(cs.opacity), tf: cs.transform, display: cs.display };
+          })()`,
+        );
+        check(
+          `${label}: 视口外的二级标题 § 挂 section-mark-in / view() 时间线并处于起点（.25、左移 6px）`,
+          supports === true && !!start && start.anim === 'section-mark-in' && start.timeline === 'view()' && start.opacity === 0.25 && start.tf === 'matrix(1, 0, 0, 1, -6, 0)' && start.display === 'inline-block',
+          start ? `anim=${start.anim} timeline=${start.timeline} opacity=${start.opacity} tf=${start.tf} display=${start.display}` : JSON.stringify(start),
+        );
+        await evaluate(cdp, `document.documentElement.style.scrollBehavior = 'auto'; const h2 = [...document.querySelectorAll('.prose h2')][1]; h2.scrollIntoView({ block: 'center' });`);
+        await sleep(450);
+        const scrolled = await evaluate(
+          cdp,
+          `(() => { const h2 = [...document.querySelectorAll('.prose h2')][1]; const cs = getComputedStyle(h2, '::before'); return { anim: cs.animationName, timeline: cs.animationTimeline, opacity: parseFloat(cs.opacity), tf: cs.transform }; })()`,
+        );
+        check(
+          `${label}: 滚入视口中央的二级标题 § 完整呈现（opacity 1、无残留位移）`,
+          !!scrolled && scrolled.anim === 'section-mark-in' && scrolled.opacity === 1 && scrolled.tf === 'matrix(1, 0, 0, 1, 0, 0)',
+          scrolled ? `opacity=${scrolled.opacity} tf=${scrolled.tf}` : JSON.stringify(scrolled),
+        );
+        // reduced-motion：回到真实用户偏好，刷新后 § 应直接完整可见且无动画
+        await cdp.send('Emulation.setEmulatedMedia', {
+          media: 'screen',
+          features: [
+            { name: 'prefers-color-scheme', value: 'light' },
+            { name: 'prefers-reduced-motion', value: 'reduce' },
+          ],
+        });
+        await cdp.send('Page.reload');
+        await sleep(400);
+        const reduced = await evaluate(
+          cdp,
+          `(() => { const h2 = [...document.querySelectorAll('.prose h2')].find((h) => h.getBoundingClientRect().top > window.innerHeight); if (!h2) return { error: 'no-offscreen' }; const cs = getComputedStyle(h2, '::before'); return { anim: cs.animationName, timeline: cs.animationTimeline, opacity: cs.opacity, tf: cs.transform }; })()`,
+        );
+        check(
+          `${label}: reduced-motion 下 § 滚动驱动动画停用（animation none、原位置、完整不透明）`,
+          !!reduced && !reduced.error && reduced.anim === 'none' && reduced.timeline === 'auto' && reduced.opacity === '1' && reduced.tf === 'none',
+          JSON.stringify(reduced),
+        );
+      },
+      '动效-章节§滚动进场',
+    );
+  }
 }

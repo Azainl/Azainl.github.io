@@ -102,34 +102,94 @@ function initReadingProgress() {
  * 移动端目录：点「目录」按钮滑出抽屉，再点收起；点遮罩或某条目也收起。
  * 桌面端（≥1080px）TOC 是固定的右栏，这个逻辑不生效（按钮隐藏）。
  */
+let tocCloseTimer: number | undefined;
 function initMobileToc() {
   const toggle = document.getElementById('toc-toggle');
   const panel = document.getElementById('toc-panel');
   const backdrop = document.getElementById('toc-backdrop');
   if (!toggle || !panel || !backdrop) return;
 
+  // 焦点管理：抽屉是移动端的模态层，打开时焦点进入第一项、Tab 在面板内循环，
+  // 关闭时回到触发按钮。全部用 preventScroll（否则 focus 会把被锁定的背景滚偏）。
+  const focusToggle = () => toggle.focus({ preventScroll: true });
+  const focusFirstItem = () => {
+    panel.querySelector<HTMLAnchorElement>('[data-toc-link]')?.focus({ preventScroll: true });
+  };
+
+  const settleBackdrop = () => {
+    if (tocCloseTimer) {
+      window.clearTimeout(tocCloseTimer);
+      tocCloseTimer = undefined;
+    }
+    backdrop.classList.remove('closing');
+    backdrop.hidden = true;
+  };
+
   const open = () => {
+    // 退场途中重新打开：取消挂起的收尾，立刻回到不透明的显示态。
+    if (tocCloseTimer) {
+      window.clearTimeout(tocCloseTimer);
+      tocCloseTimer = undefined;
+    }
+    backdrop.classList.remove('closing');
     panel.classList.add('open');
     backdrop.hidden = false;
     toggle.setAttribute('aria-expanded', 'true');
     document.body.classList.add('toc-open');
+    // 等 .open 样式生效（visibility 由 hidden 变 visible）后再聚焦。
+    window.requestAnimationFrame(focusFirstItem);
   };
-  const close = () => {
+  const close = (restoreFocus = true) => {
+    const wasOpen = panel.classList.contains('open');
     panel.classList.remove('open');
-    backdrop.hidden = true;
     toggle.setAttribute('aria-expanded', 'false');
     document.body.classList.remove('toc-open');
+    if (restoreFocus && wasOpen) focusToggle();
+    if (!backdrop.classList.contains('closing')) {
+      // 关抽屉时遮罩走 0.18s 淡出（见 post-extras.css），结束后再 hidden。
+      backdrop.classList.add('closing');
+      const finish = () => {
+        // 退场途中若已重开（或又关一次），这次收尾已经过期，不能再藏遮罩。
+        if (!backdrop.classList.contains('closing') || panel.classList.contains('open')) return;
+        settleBackdrop();
+      };
+      backdrop.addEventListener('animationend', finish);
+      // 兜底：动画缺失或被禁用时 animationend 可能不来，220ms 后强制收尾。
+      if (tocCloseTimer) window.clearTimeout(tocCloseTimer);
+      tocCloseTimer = window.setTimeout(() => {
+        backdrop.removeEventListener('animationend', finish);
+        finish();
+      }, 220);
+    }
   };
 
   toggle.addEventListener('click', () => {
     if (panel.classList.contains('open')) close();
     else open();
   });
-  backdrop.addEventListener('click', close);
-  // 选了某条目录就收起，移动端避免停在抽屉里
+  // backdrop 点击会把 MouseEvent 传给监听器：显式包一层，避免 close(restoreFocus) 被当成 Event。
+  backdrop.addEventListener('click', () => close());
+  // 选了某条目录就收起，移动端避免停在抽屉里。此时不把焦点抢回 toggle ——
+  // 链接点击的默认动作要跳到锚点，焦点留给目标标题。
   panel
     .querySelectorAll<HTMLAnchorElement>('[data-toc-link]')
-    .forEach((a) => a.addEventListener('click', close));
+    .forEach((a) => a.addEventListener('click', () => close(false)));
+  // 抽屉打开时 Tab / Shift+Tab 在面板链接之间循环，不跑到被遮罩挡住的背景里。
+  panel.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab' || !panel.classList.contains('open')) return;
+    const items = [...panel.querySelectorAll<HTMLAnchorElement>('a[href]')];
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    const active = document.activeElement;
+    if (e.shiftKey && (active === first || !panel.contains(active))) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && active === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  });
   // ESC 关闭
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && panel.classList.contains('open')) close();

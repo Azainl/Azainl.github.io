@@ -43,7 +43,16 @@ import { Icon } from 'astro-icon/components';
       <p>正在载入文章索引……</p>
     </div>
     <div id="search-empty" class="search-status" hidden>
-      <p>输入关键词开始搜索，例如「PowerShell」「Astro」「阅读」。</p>
+      <p>输入关键词开始搜索，或者从这些词开始：</p>
+      <ul class="search-suggest" aria-label="搜索示例">
+        {['PowerShell', 'Astro', '阅读', '写作', '效率'].map((word) => (
+          <li>
+            <button type="button" class="search-suggest-word" data-suggest={word}>
+              {word}
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
     <div id="search-none" class="search-status" hidden>
       <p>没有找到相关文章，换个关键词试试？</p>
@@ -197,6 +206,14 @@ import { Icon } from 'astro-icon/components';
       input.value = '';
       run();
       input.focus();
+    });
+    // 空状态里的示例词可以直接点：填入搜索框并立即检索。
+    empty.querySelectorAll<HTMLButtonElement>('[data-suggest]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        input.value = btn.dataset.suggest ?? '';
+        run();
+        input.focus();
+      });
     });
 
     buildIndex()

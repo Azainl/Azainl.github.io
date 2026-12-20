@@ -14,7 +14,10 @@ html.theme-switching,
 html.theme-switching *,
 html.theme-switching *::before,
 html.theme-switching *::after {
-  transition-property: background-color, color, border-color, box-shadow, fill, stroke;
+  /* 主题切换只换颜色。文字下划线（页脚/文末说明链接 text-decoration-color）
+     与焦点描边以前是瞬切的；补进清单后它们也随全站一起用 0.3s 过渡。 */
+  transition-property: background-color, color, border-color, box-shadow, fill, stroke,
+    text-decoration-color, outline-color;
   transition-duration: 0.3s;
   transition-timing-function: var(--ease-ui);
 }
@@ -22,6 +25,19 @@ html.theme-switching *::after {
 .js .reveal {
   opacity: 0;
   transform: translateY(20px);
+}
+
+/* 刊物起笔短线：刊头、栏目标签与阅读页题头的朱砂短线从左侧长出，
+   作为进入一个版面的第一个动作。只动 transform；时长 0.42s 起步快、
+   收束缓，比正文 reveal 更利落，不与标题的入场争抢。
+   reduced-motion 下由文末的全局规则把时长/延迟归零。 */
+@keyframes rule-in {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
 }
 
 /* 入场曲线：从静止起步、柔和加速、慢慢落定。

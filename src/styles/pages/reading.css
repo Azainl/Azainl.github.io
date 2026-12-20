@@ -72,4 +72,15 @@
   height: 2px;
   margin-bottom: var(--space-6);
   background: var(--accent);
+  transform-origin: left center;
+  animation: rule-in 0.42s cubic-bezier(0.16, 0.84, 0.28, 1) both;
+}
+
+/* 订阅页等「题头 + 小节」的阅读页：首个小节标题不该紧贴题头底线。
+   .prose > *:first-child 的 margin-top: 0 会把 h2 的上间距也抹掉，
+   导致它顶在题头的 border-bottom 上（实测 prose top 等于题头 content底）。
+   这里只给列内首个子元素一个档位的上间距，正文段落页（无首 h2）不受影响。 */
+.reading .prose > h2:first-child {
+  /* .prose > *:first-child 用了 !important 归零，这里必须同等权重才压得住。 */
+  margin-top: var(--space-8) !important;
 }

@@ -25,6 +25,20 @@
   border-bottom: 1px solid var(--rule);
 }
 
+/* 阅读页的起笔线：位于返回按钮之上、与正文同一条左缘。
+   与 .reading .page-head::before 的朱砂短线、页脚收口线是同一种
+   刊物的开合记号。用块级伪元素占位，不改任何已有盒子的高度约束。 */
+.post-header::before {
+  content: "";
+  display: block;
+  width: 2.25rem;
+  height: 2px;
+  margin-bottom: var(--space-6);
+  background: var(--accent);
+  transform-origin: left center;
+  animation: rule-in 0.42s cubic-bezier(0.16, 0.84, 0.28, 1) both;
+}
+
 .post-topline {
   display: flex;
   align-items: center;
@@ -56,7 +70,9 @@
 }
 
 .post-meta {
-  font-family: var(--font-mono);
+  /* 日期 / 阅读时长 /「更新于」含中文，整行用界面无衬线；只有前缀的
+     FIELD NOTE 英文小标保留等宽（见下）。数字对齐仍由 tabular-nums 保证。 */
+  font-family: var(--font-sans);
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
   color: var(--ink-3);
@@ -68,6 +84,7 @@
 
 .post-meta::before {
   content: "FIELD NOTE";
+  font-family: var(--font-mono);
   color: var(--accent);
   font-weight: 500;
   letter-spacing: 0.12em;
@@ -93,6 +110,25 @@
   font-family: var(--font-sans);
   letter-spacing: 0.08em;
   margin: 0 0 var(--space-3);
+  /* 栏目签是刊物的索引行：左侧起笔短线和朱砂字一起出现。
+     必须保持块级（flex 而非 inline-flex）：行内盒会缩小标题上方占位，
+     导致整页标题上移，与已测的页头位置漂移。 */
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* 栏目标签的起笔线（伪元素，不改变文字左缘）：归档 / 标签 / 系列 / 专题
+   等列表页的 "归档" 小字不再是孤零零的灰字，而是带着一条向左
+   长出的朱砂短线进入。只动 transform。 */
+.page-head .page-label::before {
+  content: "";
+  flex: none;
+  width: 1.5rem;
+  height: 1px;
+  background: var(--accent);
+  transform-origin: left center;
+  animation: rule-in 0.42s cubic-bezier(0.16, 0.84, 0.28, 1) both;
 }
 
 /* 系列条：文章页头部的「本系列共 N 篇 · 第 k 篇」。
@@ -298,6 +334,7 @@
 }
 
 .post-footer .post-revision {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-4);
@@ -306,6 +343,17 @@
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
   color: var(--ink-3);
+}
+/* 分隔虚线：画在修订行上方、动作条与修订行之间的留白里（绝对定位，不占流）。
+   不能改成 padding-top/border-top —— 那会把修订行盒底往下推，改变收尾「返回首页」
+   上方的净空，被文章收尾行断言抓到（实测 64→82）。 */
+.post-footer .post-revision::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--space-3) * -0.5 - 1px);
+  border-top: 1px dashed var(--line);
 }
 .post-revision time {
   color: var(--ink-2);
@@ -420,22 +468,79 @@
   transition: border-color var(--dur-ui) var(--ease-ui), box-shadow 0.2s var(--ease-ui),
     transform 0.2s var(--ease-ui);
 }
-.post-nav-link:hover {
+.post-nav-link:hover,
+.post-nav-link:focus-visible {
   border-color: var(--accent);
   box-shadow: var(--shadow-popover);
+  /* 方向感：更新的文章在左、向左微移；更早的文章在右、向右微移。
+     原先是无方向的 translateY(-1px)，卡片虽然浮起却不暗示「往哪边走」。 */
   transform: translateY(-1px);
+}
+.post-nav-link.newer:hover,
+.post-nav-link.newer:focus-visible {
+  transform: translate(-2px, -1px);
+}
+.post-nav-link.older:hover,
+.post-nav-link.older:focus-visible {
+  transform: translate(2px, -1px);
 }
 .post-nav-link:active {
   /* 卡片悬停时上浮 1px，按下时落回并微缩，给「按进去」的触感 */
   transform: translateY(0) scale(0.99);
 }
+/* 方向小标：悬停时「更新的文章」向左滑出、「更早的文章」向右滑出。
+   用 ::before 画箭头，不改模板、不新增 DOM。 */
+.post-nav-dir {
+  position: relative;
+  display: inline-block;
+  width: fit-content;
+  /* 「更新的文章 / 更早的文章」为中文标签，不能用西文等宽栈。 */
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+  transition: color var(--dur-ui) var(--ease-ui);
+}
+/* 方向箭头绝对定位：不占文档流，所以「更新的文章 / 更早的文章」这几个字
+   不会在悬停时因为箭头插入而整体横移。默认藏在文字旁，悬停时从卡片内
+   侧滑出：newer（左卡）的箭头贴在标签左侧向左滑，older（右卡）在右侧。 */
+.post-nav-dir::before {
+  content: "←";
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  margin-right: 0.35rem;
+  color: var(--accent);
+  opacity: 0;
+  transform: translate(6px, -50%);
+  transition: opacity var(--dur-ui) var(--ease-ui), transform var(--dur-ui) var(--ease-ui);
+}
+.post-nav-link:hover .post-nav-dir,
+.post-nav-link:focus-visible .post-nav-dir {
+  color: var(--accent);
+}
+.post-nav-link.newer:hover .post-nav-dir::before,
+.post-nav-link.newer:focus-visible .post-nav-dir::before {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
 .post-nav-link.older {
   text-align: right;
 }
-.post-nav-dir {
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  color: var(--ink-3);
+.post-nav-link.older .post-nav-dir {
+  align-self: flex-end;
+}
+.post-nav-link.older .post-nav-dir::before {
+  content: "→";
+  right: auto;
+  left: 100%;
+  margin-right: 0;
+  margin-left: 0.35rem;
+  transform: translate(-6px, -50%);
+}
+.post-nav-link.older:hover .post-nav-dir::before,
+.post-nav-link.older:focus-visible .post-nav-dir::before {
+  opacity: 1;
+  transform: translate(0, -50%);
 }
 .post-nav-title {
   font-family: var(--font-serif);
@@ -464,11 +569,14 @@
   justify-content: space-between;
   gap: var(--space-3);
   margin: 0 0 var(--space-3);
-  font-family: var(--font-mono);
+  /* 内容是「系列 · <中文系列名>」，--font-mono 全是西文字体，中文只能回退；
+     改用界面无衬线（含中文字体回退），只有右侧计数保留等宽数字。 */
+  font-family: var(--font-sans);
   font-size: var(--text-sm);
   color: var(--ink-3);
 }
 .post-series-nav-count {
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -483,12 +591,41 @@
   gap: var(--space-1);
   text-decoration: none;
   color: var(--ink);
+  border-radius: var(--radius);
+  transition: color var(--dur-ui) var(--ease-ui), transform 0.2s var(--ease-ui);
+}
+/* 系列内上/下一篇导航此前没有任何悬停反馈（全站导航卡片有）。
+   与全站 .post-nav-link 同语言但更轻：只变色 + 沿阅读方向微移，不加框不加阴影，
+   因为系列块本身已有外框。 */
+.post-footer .post-series-step:hover,
+.post-footer .post-series-step:focus-visible {
+  color: var(--accent);
+}
+.post-series-step.prev:hover,
+.post-series-step.prev:focus-visible {
+  transform: translateX(-2px);
+}
+.post-series-step.next:hover,
+.post-series-step.next:focus-visible {
+  transform: translateX(2px);
+}
+.post-series-step-dir {
+  transition: color var(--dur-ui) var(--ease-ui);
+}
+/* 按下时除沿方向微移外再轻缩：与全站按钮/卡片的按压反馈一致。 */
+.post-footer .post-series-step:active {
+  transform: translateY(0) scale(0.985);
+}
+.post-footer .post-series-step:hover .post-series-step-dir,
+.post-footer .post-series-step:focus-visible .post-series-step-dir {
+  color: var(--accent);
 }
 .post-series-step.next {
   text-align: right;
 }
 .post-series-step-dir {
-  font-family: var(--font-mono);
+  /* 「系列上一篇 / 系列下一篇」是中文标签，走界面无衬线避免回退到系统字体。 */
+  font-family: var(--font-sans);
   font-size: var(--text-sm);
   color: var(--ink-3);
 }
@@ -526,8 +663,42 @@
 }
 .related-list li {
   border-top: 1px solid var(--rule);
+  /* 相关文章区块滚入视口（父级 .related 由 reveal.ts 加 is-visible）后，
+     每条相关文章从下方 8px 错峰落位。仅在需要 JS 渐显时隐藏初态；
+     父级已在首屏被立即显示（.is-instant）时子项直接可见，不另播动画。 */
+}
+.js .related.reveal:not(.is-visible) .related-list li {
+  opacity: 0;
+  transform: translateY(8px);
+}
+.related.reveal.is-visible:not(.is-instant) .related-list li {
+  animation: related-row-in 0.38s var(--ease-ui) both;
+  animation-delay: calc(var(--related-i, 0) * 70ms);
+}
+.related-list li:nth-child(1) {
+  --related-i: 0;
+}
+.related-list li:nth-child(2) {
+  --related-i: 1;
+}
+.related-list li:nth-child(3) {
+  --related-i: 2;
+}
+.related-list li:nth-child(n + 4) {
+  --related-i: 3;
+}
+@keyframes related-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 .related-list a {
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: baseline;
@@ -539,9 +710,29 @@
   transition: color var(--dur-ui) var(--ease-ui), background-color var(--dur-ui) var(--ease-ui),
     transform var(--dur-ui) var(--ease-ui);
 }
-.related-list a:hover {
+/* 行首的朱砂细条：与目录激活条同一语言。平时 scaleY(0) 隐藏，悬停 /
+   键盘聚焦时从中间向上下长出（只动 transform，不参与布局）。 */
+.related-list a::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.55rem;
+  bottom: 0.55rem;
+  width: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  transform: scaleY(0);
+  transform-origin: center;
+  transition: transform 0.22s var(--ease-ui);
+}
+.related-list a:hover,
+.related-list a:focus-visible {
   color: var(--accent);
   background: var(--bg-soft);
+}
+.related-list a:hover::before,
+.related-list a:focus-visible::before {
+  transform: scaleY(1);
 }
 .related-list a:active {
   transform: scale(0.985);
@@ -690,4 +881,17 @@
   font-family: var(--font-mono);
   font-size: 10px;
   font-variant-numeric: tabular-nums;
+  /* 柱长出来之后数字再出现：数值挂在柱顶，柱还在从 0 长的时候它悬在半空
+     会先于柱子被读到。用与柱子同频但更短的淡入，延迟随 --i 同步。 */
+  animation: year-value-in 0.36s var(--ease-ui) both;
+  animation-delay: calc(var(--i, 0) * 30ms + 180ms);
+}
+
+@keyframes year-value-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }

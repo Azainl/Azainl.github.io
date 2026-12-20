@@ -200,9 +200,11 @@
 }
 
 .site-nav a:hover::after,
+.site-nav a:focus-visible::after,
 .site-nav a[aria-current="page"]::after {
   transform: scaleX(1);
-  /* 在场 = 入场方向：ease-out，稍长 */
+  /* 在场 = 入场方向：ease-out，稍长。键盘 Tab 到导航项时同样划出这条下划线，
+     鼠标与键盘看到同一种「当前落点」提示。 */
   transition: transform 0.22s var(--ease-ui);
 }
 
@@ -237,6 +239,17 @@
   color: var(--accent);
   background: var(--bg-soft);
   border-color: var(--line);
+}
+
+/* 悬停/键盘聚焦时箭头向左轻移 2px：返回动作的空间方向提示，与全站方向反馈同语言。 */
+.post-back svg {
+  flex: none;
+  transition: transform var(--dur-ui) var(--ease-ui);
+}
+
+.post-back:hover svg,
+.post-back:focus-visible svg {
+  transform: translateX(-2px);
 }
 
 .post-back:active {
@@ -371,6 +384,7 @@
 }
 
 .search-popover-item {
+  position: relative;
   display: block;
   padding: 0.55rem 0.7rem;
   border-radius: var(--radius-inline);
@@ -382,6 +396,29 @@
   background: var(--bg-soft);
 }
 
+/* 键盘选中项（active）：在公共 hover 底色的基础上再加一层朱砂细条，
+   让方向键移动时有「焦点在这里」的明确落点，与目录激活条 / 相关文章行首条同语言。
+   只为 .active 加，纯鼠标 hover 不出现，避免悬停也像被选中。 */
+.search-popover-item::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.45rem;
+  bottom: 0.45rem;
+  width: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  transform: scaleY(0);
+  transform-origin: center;
+  transition: transform 0.18s var(--ease-ui);
+}
+.search-popover-item.active::before {
+  transform: scaleY(1);
+}
+.search-popover-item.active .search-popover-title {
+  color: var(--accent);
+}
+
 .search-popover-title {
   display: block;
   font-family: var(--font-serif);
@@ -391,7 +428,8 @@
 
 .search-popover-meta {
   display: block;
-  font-family: var(--font-mono);
+  /* 内容是中文日期与中文标签，不能用纯西文等宽栈（会回退系统字体）。 */
+  font-family: var(--font-sans);
   font-size: var(--text-xs);
   color: var(--ink-3);
   margin-top: 0.15rem;
@@ -416,7 +454,8 @@
 
 .search-popover-group-label {
   padding: 0.35rem 0.7rem 0.15rem;
-  font-family: var(--font-mono);
+  /* 分组名「页面 / 标签 / 系列 / 专题」是中文。 */
+  font-family: var(--font-sans);
   font-size: var(--text-xs);
   color: var(--ink-3);
   letter-spacing: 0.04em;

@@ -17,6 +17,7 @@
    「#随笔」的汉字会回退到系统默认字体，与前面的 # 字面不一致。
    界面字体负责中文，数字交给下面的 .count 单独等宽。 */
 .tag {
+  display: inline-block;
   font-family: var(--font-sans);
   font-size: var(--text-sm);
   line-height: 1.6;
@@ -30,13 +31,18 @@
      再大就抢标题的注意力。标签是元信息，不是按钮。 */
   padding: 0.2rem 0.6rem;
   transition: color var(--dur-ui) var(--ease-ui), border-color var(--dur-ui) var(--ease-ui),
-    background-color var(--dur-ui) var(--ease-ui);
+    background-color var(--dur-ui) var(--ease-ui), transform var(--dur-ui) var(--ease-ui);
   background: color-mix(in srgb, var(--surface) 60%, transparent);
 }
 
-.tag:hover {
+.tag:hover,
+.tag:focus-visible {
   color: var(--accent);
   border-color: var(--accent);
+}
+
+.tag:active {
+  transform: scale(0.95);
 }
 
 /* 标签总览 = 一份编辑索引，不是胶囊云。
@@ -95,8 +101,17 @@
   letter-spacing: 0.06em;
 }
 
-.tag-cloud li:hover {
+.tag-cloud li:hover,
+.tag-cloud li:focus-within {
   background: var(--bg-soft);
+}
+
+/* 索引标签名在悬停时跟着变朱砂：与篇数、序号一起响应，而不是只有底色变。 */
+.tag-cloud .tag:hover {
+  color: var(--accent);
+}
+.tag-cloud .tag:active {
+  transform: scale(0.985);
 }
 
 /* 覆盖基础 .tag 的胶囊形态：索引条目没有边框，靠 li 的下边线分节。

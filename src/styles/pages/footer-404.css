@@ -55,11 +55,14 @@
   /* 也过渡 text-decoration-color：.footer-random 悬停时虚线要由灰渐变朱砂，
      但它挂在 .footer-links a 之下（特异性 0,1,1 > 0,1,0），只写在自己的
      规则里会被这里覆盖掉。加在这里，.footer-random 的 hover 就能平滑过渡。 */
+  /* transform 也放在这里：.footer-random 的特异性低于本规则，自己的
+     transition 会被覆盖；写在公共规则上，随机阅读的悬停位移才真的过渡。 */
   transition: color var(--dur-ui) var(--ease-ui), background-color var(--dur-ui) var(--ease-ui),
-    text-decoration-color var(--dur-ui) var(--ease-ui);
+    text-decoration-color var(--dur-ui) var(--ease-ui), transform var(--dur-ui) var(--ease-ui);
 }
 
-.footer-links a:hover {
+.footer-links a:hover,
+.footer-links a:focus-visible {
   color: var(--accent);
   background: var(--bg-soft);
 }
@@ -71,11 +74,17 @@
   text-decoration-style: dotted;
   text-decoration-color: var(--line-strong);
   text-underline-offset: 0.2em;
-  /* hover 时虚线渐变成朱砂色的过渡写在 .footer-links a（更具体的那个规则）
-     里，否则会被其覆盖。 */
+  /* 「随便看看」是换一篇的随机动作，给一点翻牌的微位移：悬停上提、按下
+     落回并微缩。只动 transform，不触发页脚重排；transition 统一在
+     .footer-links a 里声明（特异性高于本规则）。 */
 }
-.footer-random:hover {
+.footer-random:hover,
+.footer-random:focus-visible {
   text-decoration-color: var(--accent);
+  transform: translateY(-1px);
+}
+.footer-random:active {
+  transform: translateY(0) scale(0.96);
 }
 
 .footer-links .icon-link {
@@ -233,7 +242,8 @@
 
 .not-found-list time {
   margin-left: auto;
-  font-family: var(--font-mono);
+  /* 「2026年12月13日」含中文年月日，不能整段等宽；数字等宽靠 tabular-nums。 */
+  font-family: var(--font-sans);
   font-size: var(--text-xs);
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;

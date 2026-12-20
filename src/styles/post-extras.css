@@ -93,12 +93,29 @@
   animation: backdrop-in 0.24s var(--ease-ui) both;
 }
 
+/* 退场：JS 在关闭抽屉时给遮罩加 .closing，遮罩保持显示并淡出 0.18s（比
+   入场快），动画结束或兜底定时器再把 hidden 置回 true。关闭途中不能
+   再挡住页面，所以 pointer-events 立即关掉。 */
+.toc-backdrop.closing {
+  pointer-events: none;
+  animation: backdrop-out 0.18s var(--ease-ui) both;
+}
+
 @keyframes backdrop-in {
   from {
     opacity: 0;
   }
   to {
     opacity: 1;
+  }
+}
+
+@keyframes backdrop-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
   }
 }
 
@@ -155,12 +172,16 @@
     overflow-y: auto;
     transform: translateX(100%);
     visibility: hidden;
-    transition: transform 0.24s var(--ease-ui), visibility 0.24s var(--ease-ui);
+    /* visibility 的离场延迟到滑出结束（240ms）再切 hidden；入场时立刻变 visible，
+       这样 JS 在下一帧把焦点移入抽屉内才算「可见元素可聚焦」（若它也跟着
+       0.24s 过渡，下一帧仍为 hidden，focus() 会静默失败）。 */
+    transition: transform 0.24s var(--ease-ui), visibility 0s linear 0.24s;
     z-index: 31;
   }
   .toc-rail.open {
     transform: translateX(0);
     visibility: visible;
+    transition: transform 0.24s var(--ease-ui), visibility 0s linear 0s;
   }
   /* 抽屉打开时，目录条目跟着从右侧逐条落位（与抽屉滑入同方向、稍后启动）。
      只作用于打开态加上去的 animation：关抽屉时 animation 随 .open 移除，
@@ -285,10 +306,10 @@
 
 .toc-title {
   margin: 0 0 var(--space-3);
-  font-family: var(--font-mono);
+  /* 「目录」是中文；等宽单调字体在这里没有可用的汉字字形。 */
+  font-family: var(--font-sans);
   font-size: var(--text-2xs);
   letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--ink-3);
 }
 .toc-list {
@@ -302,12 +323,13 @@
 .toc-list a {
   position: relative;
   display: block;
-  padding: 0.25rem 0 0.25rem 0.55rem;
+  padding: 0.25rem 0.35rem 0.25rem 0.55rem;
+  border-radius: var(--radius-inline);
   color: var(--ink-3);
   text-decoration: none;
   font-size: var(--text-sm);
   line-height: 1.5;
-  transition: color var(--dur-ui) var(--ease-ui);
+  transition: color var(--dur-ui) var(--ease-ui), background-color var(--dur-ui) var(--ease-ui);
 }
 /* 激活项左侧的朱砂细条：用 ::before 画而不是 border-left。
    border 会改变盒宽（条目文字横向跳动）；伪元素绝对定位、不占布局，
@@ -331,10 +353,12 @@
 }
 .toc-list a:hover {
   color: var(--ink);
+  background: color-mix(in srgb, var(--bg-soft) 55%, transparent);
 }
 .toc-list a.active {
   color: var(--accent);
   font-weight: 600;
+  background: color-mix(in srgb, var(--bg-soft) 70%, transparent);
 }
 .toc-list a.active::before {
   transform: scaleY(1);
@@ -429,6 +453,26 @@
 .code-copy.copy-failed {
   color: var(--accent);
   border-color: var(--accent);
+  /* 复制失败不是成功：边框亮起后轻抖两下再停，比只变一下色更明确。
+     只动 transform（小角度），不持久改变布局。 */
+  animation: copy-fail-shake 0.34s var(--ease-ui) both;
+}
+@keyframes copy-fail-shake {
+  0% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-2px);
+  }
+  50% {
+    transform: translateX(2px);
+  }
+  75% {
+    transform: translateX(-1px);
+  }
+  100% {
+    transform: translateX(0);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -451,9 +495,14 @@
   /* 无限循环的装饰动画（月相呼吸）在 reduced-motion 下彻底停掉：
      全局把时长压到 0.01ms 只是让它瞬间播完一帧，仍占着合成层；
      这里显式 none 让它回到静止态。 */
-  .masthead-moon .moon-mark-sun {
+  .masthead-moon .moon-mark-sun,
+  .masthead-moon .moon-mark-ridge,
+  .masthead-moon .moon-mark-orbit,
+  .masthead-moon .moon-mark-base {
     animation: none !important;
   }
+  /* 入场描线也关掉后，三条线的默认态（dashoffset 0 / opacity 1）就是完整图形，
+     不会因为动画被禁用而少一截。 */
   .js .reveal {
     opacity: 1;
     transform: none;

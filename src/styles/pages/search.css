@@ -139,6 +139,42 @@ svg[data-icon] {
   margin: 0;
 }
 
+/* 空状态的可点示例词：把「该搜什么」从一句示例文字变成可以按的入口。
+   沿用标签的纸片轮廓，但独立命名，不依赖 .tag 的 hover 反馈。 */
+.search-suggest {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+}
+
+.search-suggest-word {
+  font-family: var(--font-serif);
+  font-size: var(--text-ui);
+  color: var(--ink-2);
+  padding: 0.45rem 0.95rem;
+  min-height: 2.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  cursor: pointer;
+  transition: color var(--dur-ui) var(--ease-ui), border-color var(--dur-ui) var(--ease-ui),
+    background-color var(--dur-ui) var(--ease-ui), transform var(--dur-ui) var(--ease-ui);
+}
+
+.search-suggest-word:hover,
+.search-suggest-word:focus-visible {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.search-suggest-word:active {
+  transform: scale(0.95);
+}
+
 .post-row .search-snippet {
   color: var(--ink-3);
   font-size: var(--text-ui);

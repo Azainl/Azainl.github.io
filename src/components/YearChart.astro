@@ -79,7 +79,7 @@ const summary = items.map((i) => `${i.label} ${i.count}${unit}`).join('，');
                 {item.label}
               </text>
               {h > 0 && (
-                <text x={x + BAR_W / 2} y={y - 6} text-anchor="middle" class="year-chart-value">
+                <text x={x + BAR_W / 2} y={y - 6} text-anchor="middle" class="year-chart-value" style={`--i: ${i}`}>
                   {item.count}
                 </text>
               )}

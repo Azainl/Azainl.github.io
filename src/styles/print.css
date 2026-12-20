@@ -68,7 +68,8 @@
   .post-nav,
   .post-footer .back,
   .post-actions,
-  .code-copy {
+  .code-copy,
+  .back-to-top {
     display: none !important;
   }
 
