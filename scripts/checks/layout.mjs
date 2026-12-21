@@ -4304,4 +4304,130 @@ export async function runLayoutChecks({
       '动效-搜索跳转不抽搐',
     );
   }
+
+  // ============================================================
+  // 上下篇箭头摆放 + 复制链接按钮定宽（2026-12-21）
+  // ============================================================
+  {
+    // 方向箭头必须完整落在卡片内部、与卡片边框/文字都有间隙：
+    // 修前 newer 箭头左缘 444 ≥ 卡片左边框 443 → 贴边；old 同理。
+    await runPage(
+      `${BASE}/posts/cli-find-with-rg-fzf/`,
+      async (cdp, label) => {
+        const measure = () =>
+          evaluate(
+            cdp,
+            `(() => {
+              const out = {};
+              for (const c of ['newer', 'older']) {
+                const a = document.querySelector('.post-nav-link.' + c);
+                if (!a) { out[c] = null; continue; }
+                const card = a.getBoundingClientRect();
+                const dir = a.querySelector('.post-nav-dir').getBoundingClientRect();
+                const p = getComputedStyle(a.querySelector('.post-nav-dir'), '::before');
+                const arrowW = parseFloat(p.width);
+                const arrowH = parseFloat(p.height);
+                const isNewer = c === 'newer';
+                const arrowLeft = isNewer ? dir.left - (parseFloat(p.marginRight) || 0) - arrowW : dir.right + (parseFloat(p.marginLeft) || 0);
+                const arrowRight = isNewer ? dir.left - (parseFloat(p.marginRight) || 0) : dir.right + (parseFloat(p.marginLeft) || 0) + arrowW;
+                const arrowTop = dir.top + (dir.bottom - dir.top - arrowH) / 2;
+                out[c] = { cardL: card.left, cardR: card.right, dirL: dir.left, dirR: dir.right, arrowL: arrowLeft, arrowR: arrowRight, arrowTop, arrowBottom: arrowTop + arrowH, dirTop: dir.top, dirBottom: dir.bottom };
+              }
+              return out;
+            })()`,
+          );
+        await evaluate(cdp, `document.documentElement.style.scrollBehavior='auto'; window.scrollTo(0, document.documentElement.scrollHeight);`);
+        await sleep(500);
+        const idle = await measure();
+        const hover = async (sel) => {
+          const box = await evaluate(cdp, `(() => { const r = document.querySelector('${sel}').getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })()`);
+          await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: box.x, y: box.y });
+          await sleep(420);
+          return evaluate(cdp, `(() => { const cs = getComputedStyle(document.querySelector('${sel}').querySelector('.post-nav-dir'), '::before'); return { opacity: cs.opacity, content: cs.content }; })()`);
+        };
+        // 默认不占位但位置也应在卡片内部（悬停时只是滑入 + 显形）
+        for (const c of ['newer', 'older']) {
+          const v = idle[c];
+          check(
+            `${label}: ${c === 'newer' ? '更新' : '更早'}的文章箭头默认就位于卡片内部留白带（不贴边不越界）`,
+            !!v && v.arrowL >= v.cardL + 12 && v.arrowR <= v.cardR - 12,
+            v ? `card=${v.cardL.toFixed(1)}..${v.cardR.toFixed(1)} arrow=${v.arrowL.toFixed(1)}..${v.arrowR.toFixed(1)}` : 'null',
+          );
+        }
+        const hn = await hover('.post-nav-link.newer');
+        const mNew = await measure();
+        const n = mNew.newer;
+        check(
+          `${label}: 悬停「更新的文章」：← 在卡片内部、位于标签左侧且不碰文字/边框`,
+          !!n && hn.opacity === '1' && hn.content.includes('←') && n.arrowL >= n.cardL + 12 && n.arrowR <= n.dirL - 3 && n.arrowL < n.arrowR && n.arrowR <= n.dirL - 3,
+
+          `card=${n.cardL.toFixed(1)}..${n.cardR.toFixed(1)} arrow=${n.arrowL.toFixed(1)}..${n.arrowR.toFixed(1)} labelLeft=${n.dirL.toFixed(1)}`,
+        );
+        const ho = await hover('.post-nav-link.older');
+        const mOld = await measure();
+        const o = mOld.older;
+        check(
+          `${label}: 悬停「更早的文章」：→ 在卡片内部、位于标签右侧且不碰文字/边框`,
+          !!o && ho.opacity === '1' && ho.content.includes('→') && o.arrowR <= o.cardR - 12 && o.arrowL >= o.dirR + 3 && o.arrowL < o.arrowR,
+          `card=${o.cardL.toFixed(1)}..${o.cardR.toFixed(1)} arrow=${o.arrowL.toFixed(1)}..${o.arrowR.toFixed(1)} labelRight=${o.dirR.toFixed(1)}`,
+        );
+        // 镜像：左右卡箭头到各自外侧边框的留白一致（±1px），上下与标签中线对齐
+        const insideNew = n.arrowL - n.cardL;
+        const insideOld = o.cardR - o.arrowR;
+        check(
+          `${label}: 两侧箭头到卡片外缘的留白对称且与标签垂直居中`,
+          Math.abs(insideNew - insideOld) <= 1 && Math.abs((n.arrowTop + n.arrowBottom) / 2 - (n.dirTop + n.dirBottom) / 2) <= 1 && Math.abs((o.arrowTop + o.arrowBottom) / 2 - (o.dirTop + o.dirBottom) / 2) <= 1,
+          `insetNew=${insideNew.toFixed(1)} insetOld=${insideOld.toFixed(1)}`,
+        );
+      },
+      'UI-上下篇方向箭头摆放',
+    );
+
+    // 复制链接：点击前/已复制/恢复后 按钮外框宽高不变，右侧「分享」按钮 x 不位移；
+    // 文案槽固定 4em，3 字「已复制」不导致按钮缩窄。
+    await runPage(
+      `${BASE}/posts/blog-build-notes/`,
+      async (cdp, label) => {
+        await evaluate(
+          cdp,
+          `(() => { try { Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => {} }, configurable: true }); } catch (e) {} })()`,
+        );
+        const measure = () =>
+          evaluate(
+            cdp,
+            `(() => {
+              const c = document.querySelector('[data-copy-link]');
+              const s = document.querySelector('[data-share]');
+              const l = c.querySelector('[data-copy-label]');
+              const cr = c.getBoundingClientRect();
+              const sr = s ? s.getBoundingClientRect() : null;
+              const lr = l.getBoundingClientRect();
+              return { cls: c.className, text: l.textContent.trim(), w: Math.round(cr.width * 100) / 100, h: Math.round(cr.height * 100) / 100, x: Math.round(cr.left * 100) / 100, labelW: Math.round(lr.width * 100) / 100, shareX: sr ? Math.round(sr.left * 100) / 100 : null };
+            })()`,
+          );
+        const before = await measure();
+        await evaluate(cdp, `document.querySelector('[data-copy-link]').click()`);
+        await sleep(160);
+        const copied = await measure();
+        await sleep(1700);
+        const restored = await measure();
+        check(
+          `${label}: 点击复制前后按钮外框宽高与位置完全不变（复制链接→已复制）`,
+          before.text === '复制链接' && copied.text === '已复制' && copied.cls.includes('copied') && copied.w === before.w && copied.h === before.h && copied.x === before.x && copied.labelW === before.labelW,
+          `before=${before.w}×${before.h} copied=${copied.w}×${copied.h} label ${before.labelW}→${copied.labelW}`,
+        );
+        check(
+          `${label}: 相邻「分享」按钮不被挤动（x 坐标不变）`,
+          before.shareX !== null && copied.shareX === before.shareX,
+          `share x ${before.shareX}→${copied.shareX}`,
+        );
+        check(
+          `${label}: 1.6s 后恢复「复制链接」按钮尺寸仍不变`,
+          restored.text === '复制链接' && !restored.cls.includes('copied') && restored.w === before.w && restored.h === before.h && restored.x === before.x && restored.shareX === before.shareX,
+          `restored=${restored.w}×${restored.h} text=${restored.text}`,
+        );
+      },
+      'UI-复制链接按钮不改变大小',
+    );
+  }
 }

@@ -418,6 +418,15 @@
   display: block;
   pointer-events: none;
 }
+/* 「复制链接」(4 字) 点击后变「已复制」(3 字)：若不占位，按钮瞬间缩窄 13px，
+   右侧的「分享」按钮跟着左移——像按钮被按小了。给文案留 4em 固定槽、居中显示，
+   复制成功与恢复这两个状态按钮宽度始终不变，相邻按钮也不位移。 */
+.post-action [data-copy-label] {
+  display: inline-block;
+  min-width: 4em;
+  text-align: center;
+  white-space: nowrap;
+}
 .post-action.copied {
   border-color: var(--accent);
   background: var(--accent);
@@ -499,6 +508,14 @@
   font-size: var(--text-sm);
   color: var(--ink-3);
   transition: color var(--dur-ui) var(--ease-ui);
+}
+/* 方向箭头在卡片外侧留一条专属空带：新文章卡左侧、旧文章卡右侧各加宽内边距，
+   让 ← / → 完整落在卡片内部、与文字隔开，不再紧贴或压住卡片边框。 */
+.post-nav-link.newer {
+  padding-left: 2.35rem;
+}
+.post-nav-link.older {
+  padding-right: 2.35rem;
 }
 /* 方向箭头绝对定位：不占文档流，所以「更新的文章 / 更早的文章」这几个字
    不会在悬停时因为箭头插入而整体横移。默认藏在文字旁，悬停时从卡片内
