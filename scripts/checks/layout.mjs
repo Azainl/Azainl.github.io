@@ -3747,6 +3747,23 @@ export async function runLayoutChecks({
           !!opened && opened.inPanel === true && opened.text === '为什么是 Astro' && opened.expanded === 'true' && opened.scrollY === 500,
           JSON.stringify(opened),
         );
+        // 锁滚动时 html overflow 变 hidden：若无 stable gutter，滚动条消失会让内容区
+        // 变宽、正文重排，滚动锚定把 scrollY 往回拉（CI Linux Chrome 实测 500→383）。
+        // 这里直接量：抽屉打开/关闭时内容宽度（clientWidth 内部宽）不应变化。
+        const gutterOpen = await evaluate(
+          cdp,
+          `(() => { const de = document.documentElement; const cs = getComputedStyle(de); return { bodyW: Math.round(document.body.getBoundingClientRect().width), gutter: cs.scrollbarGutter, sh: de.scrollHeight }; })()`,
+        );
+        await sleep(300);
+        const gutterStill = await evaluate(
+          cdp,
+          `(() => { const de = document.documentElement; return { y: Math.round(window.scrollY), bodyW: Math.round(document.body.getBoundingClientRect().width) }; })()`,
+        );
+        check(
+          `${label}: 抽屉锁滚动时保留滚动条槽位，背景内容宽度与滚动位置不因锁滚动而变`,
+          !!gutterOpen && gutterOpen.gutter === 'stable' && gutterOpen.bodyW === (gutterStill && gutterStill.bodyW) && gutterStill.y === 500,
+          gutterOpen ? `gutter=${gutterOpen.gutter} bodyW=${gutterOpen.bodyW} y=${gutterStill && gutterStill.y}` : JSON.stringify(gutterOpen),
+        );
         // 末项 Tab 回卷到首项
         await evaluate(cdp, `(() => { const a = [...document.querySelectorAll('#toc-panel a')]; a[a.length - 1].focus(); })()`);
         await sleep(80);

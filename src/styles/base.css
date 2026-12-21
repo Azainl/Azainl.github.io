@@ -199,6 +199,11 @@ html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
   overflow-y: scroll;
+  /* 预留滚动条槽位：移动端目录抽屉打开时 html 被设 overflow:hidden 锁滚动，
+     如果没有 stable gutter，滚动条消失 → 内容区整体变宽、正文重新折行、
+     浏览器滚动锚定把 scrollY 往回拉（CI Linux Chrome 实测打开后 500→383）。
+     stable 让有无滚动条时内容宽度一致，彻底消除这个背景跳动。 */
+  scrollbar-gutter: stable;
   /* 粘性页头会盖住锚点目标，跳转时预留出页头高度 */
   scroll-padding-top: calc(var(--header-h) + 1rem);
   scrollbar-color: var(--line-strong) transparent;
