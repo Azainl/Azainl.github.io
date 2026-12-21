@@ -331,6 +331,15 @@
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
+/* 导航切换中：输入框立刻收回未聚焦时的半宽且不播 width 过渡。
+   否则点击搜索结果跳转后，旧页快照里它是 460px 展开态、新页里 230px 收起态，
+   跨页 0.2s 的收缩叠在页面切换上，像搜索栏在跳转后抽搐。
+   用高特异性压过 .header-search-input 自身 transition 即可（只覆盖这一次）。 */
+.header-search.is-navigating .header-search-input {
+  width: calc(var(--search-w) / 2);
+  transition: none;
+}
+
 .header-search-link {
   display: none;
 }

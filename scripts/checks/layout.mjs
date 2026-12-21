@@ -4221,4 +4221,87 @@ export async function runLayoutChecks({
       '动效-章节§滚动进场',
     );
   }
+
+  // ============================================================
+  // 搜索跳转抽搐修复（2026-12-21）：点击搜索结果跳转时，搜索弹层必须在旧页快照前
+  // 立即收起（不再带到新页上播 0.14s pop-out），输入框立刻收回半宽且不播 width 过渡。
+  // ============================================================
+  {
+    await runPage(
+      `${BASE}/`,
+      async (cdp, label) => {
+        await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+        await sleep(250);
+        // 真实鼠标点击输入框 → 输入 Astro → 等下拉出现
+        await evaluate(cdp, `(() => { const el = document.querySelector('.header-search-input'); el.focus(); el.value = 'Astro'; el.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+        await sleep(650);
+        const opened = await evaluate(
+          cdp,
+          `(() => { const p = document.querySelector('.search-popover'); const i = document.querySelector('.header-search-input'); return { open: p.classList.contains('open'), items: document.querySelectorAll('.search-popover-item').length, inputW: Math.round(i.getBoundingClientRect().width), focused: document.activeElement === i }; })()`,
+        );
+        check(
+          `${label}: 跳转前搜索弹层打开、输入框聚焦展开到 460px`,
+          opened.open === true && opened.items >= 1 && opened.inputW === 460 && opened.focused === true,
+          JSON.stringify(opened),
+        );
+        // 监听 before-preparation（在页头初始化之后注册，因此排在其处理器后面），
+        // 记录导航刚开始那一刻弹层与输入框的状态；并用 rAF 采样直到页面稳定，
+        // 捕捉任何“新页已出现但弹层仍 display:block/opacity>0”的帧。
+        await evaluate(
+          cdp,
+          `(() => {
+            window.__searchNav = { atPrep: null, badFrames: 0, frames: 0 };
+            document.addEventListener('astro:before-preparation', () => {
+              const p = document.querySelector('.search-popover');
+              const i = document.querySelector('.header-search-input');
+              const cs = i ? getComputedStyle(i) : null;
+              window.__searchNav.atPrep = {
+                popCls: p ? p.className : 'missing',
+                popDisplay: p ? getComputedStyle(p).display : 'missing',
+                inputW: i ? Math.round(i.getBoundingClientRect().width) : 0,
+                inputTransition: cs ? cs.transitionDuration : '',
+                focused: document.activeElement === i,
+                wrappingNav: !!document.getElementById('header-search')?.classList.contains('is-navigating'),
+              };
+              const sample = () => {
+                const pp = document.querySelector('.search-popover');
+                window.__searchNav.frames += 1;
+                if (location.pathname !== '/' && pp && getComputedStyle(pp).display !== 'none') window.__searchNav.badFrames += 1;
+                if (window.__searchNav.frames < 90) requestAnimationFrame(sample);
+              };
+              requestAnimationFrame(sample);
+            });
+          })()`,
+        );
+        await evaluate(cdp, `document.querySelector('.search-popover-item').click()`);
+        await sleep(1600);
+        const result = await evaluate(
+          cdp,
+          `(() => {
+            const p = document.querySelector('.search-popover');
+            const i = document.querySelector('.header-search-input');
+            const container = document.getElementById('header-search');
+            return { path: location.pathname, atPrep: window.__searchNav.atPrep, badFrames: window.__searchNav.badFrames, frames: window.__searchNav.frames, popCls: p.className, popDisplay: getComputedStyle(p).display, expanded: i.getAttribute('aria-expanded'), activeDesc: i.getAttribute('aria-activedescendant'), inputW: Math.round(i.getBoundingClientRect().width), isNavigating: container.classList.contains('is-navigating'), inputTransition: getComputedStyle(i).transitionDuration };
+          })()`,
+        );
+        const prep = result.atPrep;
+        check(
+          `${label}: before-preparation 时弹层已立即关闭（无 closing 退场）且输入框已失焦并瞬收为 230px`,
+          !!prep && prep.popCls === 'search-popover' && prep.popDisplay === 'none' && prep.focused === false && prep.inputW === 230 && prep.wrappingNav === true && prep.inputTransition.startsWith('0s'),
+          JSON.stringify(prep),
+        );
+        check(
+          `${label}: 跳转过程中新页 never 出现残留弹层（0 个坏帧）`,
+          result.path !== '/' && result.badFrames === 0 && result.frames > 10,
+          `path=${result.path} badFrames=${result.badFrames}/${result.frames}`,
+        );
+        check(
+          `${label}: 跳转落定后搜索框回到收起态（230px、aria-expanded=false、无 activedescendant、不残留 closing）`,
+          result.popCls === 'search-popover' && result.popDisplay === 'none' && result.expanded === 'false' && result.activeDesc === null && result.inputW === 230 && result.isNavigating === false && result.inputTransition.includes('0.2s'),
+          `popCls=${result.popCls} expanded=${result.expanded} inputW=${result.inputW} navigating=${result.isNavigating} tr=${result.inputTransition}`,
+        );
+      },
+      '动效-搜索跳转不抽搐',
+    );
+  }
 }

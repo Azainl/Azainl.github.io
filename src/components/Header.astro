@@ -454,9 +454,26 @@ const links = [
       void render(input.value.trim());
     });
 
-    // 外部（点击别处 / 页面切换）请求关闭时，同样经过 closePopover，
-    // 保证 .open 与 aria-expanded / aria-activedescendant 一起复位
-    container.addEventListener('search:close', () => closePopover());
+    // 导航切换时用“立即收起”而不是 0.14s pop-out：页头是 transition:persist 的，
+    // 若等新页 page-load 再触发 closePopover，旧弹层会在新页面标题上再淡出一次
+    // （截图实测：新文章页第一帧仍叠着正在 pop-out 的结果面板），这就是
+    // “搜索栏跳转后动画抽搐”的根因之一。
+    function hidePopoverImmediately() {
+      finishClose();
+      popover.classList.remove('open', 'closing');
+      popover.inert = false;
+      input.setAttribute('aria-expanded', 'false');
+      activeIndex = -1;
+      syncActiveDescendant();
+    }
+
+    // 外部（点击别处）请求关闭时走带动画的 closePopover；
+    // 导航前（before-preparation / page-load 兜底）请求关闭时带 detail.immediate 直接藏。
+    container.addEventListener('search:close', (event) => {
+      const immediate = (event as CustomEvent<{ immediate?: boolean }>).detail?.immediate === true;
+      if (immediate) hidePopoverImmediately();
+      else closePopover();
+    });
 
     input.addEventListener('keydown', (event) => {
       // Tab 是「离开这个控件」的信号：收起弹层，但**不能** preventDefault——
@@ -528,6 +545,26 @@ const links = [
     });
   }
 
+  // 导航开始前收起搜索：弹层属于“当前页”的临时浮层，必须在旧页快照前消失。
+  // 若拖到新页 page-load 才关，header persist 后会在新页面上再播 0.14s pop-out；
+  // 同时把聚焦态的输入框立刻收回半宽（禁止这一次的 width 过渡），避免跳转后
+  // 搜索框在新页面标题上一边变窄一边淡出，观感像抽搐。
+  let navCloseBound = false;
+  function bindSearchNavigationClose() {
+    if (navCloseBound) return;
+    navCloseBound = true;
+    document.addEventListener('astro:before-preparation', () => {
+      const container = document.getElementById('header-search');
+      if (!container) return;
+      container.classList.add('is-navigating');
+      const input = container.querySelector<HTMLInputElement>('.header-search-input');
+      input?.blur();
+      container.dispatchEvent(
+        new CustomEvent('search:close', { bubbles: false, detail: { immediate: true } }),
+      );
+    });
+  }
+
   let outsideBound = false;
   function bindOutsideClick() {
     if (outsideBound) return;
@@ -583,11 +620,12 @@ const links = [
     updateNav();
     bindOutsideClick();
     bindSearchShortcut();
-    // 上次导航若停在搜索弹层上，切页后要收起来，免得残留在新页面上。
-    // 走同一个关闭路径，否则 aria-expanded 会残留为 true（实测）。
+    bindSearchNavigationClose();
+    // 兜底：若某些整页/无准备阶段的路径让弹层跨页残留，同样不播退场动画，直接藏。
     const searchContainer = document.getElementById('header-search');
     if (searchContainer) {
-      searchContainer.dispatchEvent(new CustomEvent('search:close', { bubbles: false }));
+      searchContainer.classList.remove('is-navigating');
+      searchContainer.dispatchEvent(new CustomEvent('search:close', { bubbles: false, detail: { immediate: true } }));
     }
   });
 </script>
