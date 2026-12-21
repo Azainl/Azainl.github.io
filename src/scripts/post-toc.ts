@@ -111,7 +111,14 @@ function initMobileToc() {
 
   // 焦点管理：抽屉是移动端的模态层，打开时焦点进入第一项、Tab 在面板内循环，
   // 关闭时回到触发按钮。全部用 preventScroll（否则 focus 会把被锁定的背景滚偏）。
-  const focusToggle = () => toggle.focus({ preventScroll: true });
+  // data-focus-restore：focus() 是同步派发 focusin 的，scrollGuard 看到这个标记就不把
+  // 视口外的 toggle 滚进视口——关闭抽屉还焦点时用户期望原地不动（CI Linux 实测在
+  // scrollY=500 时 toggle 恰在视口上方，scrollGuard 一滚把页面拉回 383）。
+  const focusToggle = () => {
+    toggle.setAttribute('data-focus-restore', '');
+    toggle.focus({ preventScroll: true });
+    toggle.removeAttribute('data-focus-restore');
+  };
   const focusFirstItem = () => {
     panel.querySelector<HTMLAnchorElement>('[data-toc-link]')?.focus({ preventScroll: true });
   };
@@ -184,11 +191,13 @@ function initMobileToc() {
     const active = document.activeElement;
     if (e.shiftKey && (active === first || !panel.contains(active))) {
       e.preventDefault();
-      last.focus();
+      last.focus({ preventScroll: true });
     } else if (!e.shiftKey && active === last) {
       e.preventDefault();
-      first.focus();
+      first.focus({ preventScroll: true });
     }
+    // 用 preventScroll：抽屉内滚动交给面板自身，不让焦点滚动连带拖动被锁定的
+    // html（overflow:hidden 仍可被程序化滚动，CI Linux 实测会把背景 scrollY 从 500 拉到 383）。
   });
   // ESC 关闭
   document.addEventListener('keydown', (e) => {

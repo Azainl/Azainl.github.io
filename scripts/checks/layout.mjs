@@ -3765,7 +3765,7 @@ export async function runLayoutChecks({
           gutterOpen ? `gutter=${gutterOpen.gutter} bodyW=${gutterOpen.bodyW} y=${gutterStill && gutterStill.y}` : JSON.stringify(gutterOpen),
         );
         // 末项 Tab 回卷到首项
-        await evaluate(cdp, `(() => { const a = [...document.querySelectorAll('#toc-panel a')]; a[a.length - 1].focus(); })()`);
+        await evaluate(cdp, `(() => { const a = [...document.querySelectorAll('#toc-panel a')]; a[a.length - 1].focus({ preventScroll: true }); })()`);
         await sleep(80);
         await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
         await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
@@ -3777,7 +3777,7 @@ export async function runLayoutChecks({
           JSON.stringify(wrapped),
         );
         // 首项 Shift+Tab 绕回末项
-        await evaluate(cdp, `document.querySelector('#toc-panel a').focus()`);
+        await evaluate(cdp, `document.querySelector('#toc-panel a').focus({ preventScroll: true })`);
         await sleep(80);
         await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, modifiers: 8 });
         await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, modifiers: 8 });
@@ -3800,6 +3800,31 @@ export async function runLayoutChecks({
         );
       },
       '交互-目录抽屉焦点管理',
+    );
+
+    // ㊻b 关闭抽屉归还焦点时，即使触发按钮此刻在视口上方，也不能被 scrollGuard 滚回视口
+    //（CI Linux Chrome 实测 scrollY 500→383 的根因；Windows 用 y=620 可稳定复现）。
+    await runPage(
+      `${BASE}/posts/blog-build-notes/`,
+      async (cdp, label) => {
+        await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: false });
+        await sleep(350);
+        await evaluate(cdp, `document.documentElement.style.scrollBehavior = 'auto'; window.scrollTo(0, 620);`);
+        await sleep(220);
+        const before = await evaluate(cdp, `(() => { const r = document.getElementById('toc-toggle').getBoundingClientRect(); return { y: Math.round(window.scrollY), bottom: Math.round(r.bottom) }; })()`);
+        await evaluate(cdp, `document.getElementById('toc-toggle').click()`);
+        await sleep(340);
+        await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+        await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+        await sleep(340);
+        const after = await evaluate(cdp, `(() => ({ y: Math.round(window.scrollY), active: document.activeElement && document.activeElement.id }))()`);
+        check(
+          `${label}: 触发按钮在视口上方时，Esc 关闭抽屉还焦点仍保持原滚动位置`,
+          !!before && before.bottom < 0 && !!after && after.active === 'toc-toggle' && after.y === 620,
+          `before=${JSON.stringify(before)} after=${JSON.stringify(after)}`,
+        );
+      },
+      '交互-关闭抽屉不因归还焦点滚动页面',
     );
 
     // ㊼ 返回按钮：悬停时左侧箭头向左微移 2px，颜色转朱砂（真实鼠标命中，与字标月亮断言同法）

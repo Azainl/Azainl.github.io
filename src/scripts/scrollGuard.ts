@@ -99,6 +99,9 @@ function keepFocusVisible(event: FocusEvent): void {
   if (performance.now() < quietUntil) return;
   const el = event.target;
   if (!(el instanceof Element)) return;
+  // 程序化归还焦点（如关闭目录抽屉把焦点还给 toggle）时调用方会显式要求原地不动：
+  // 用 data-focus-restore 标记跳过，避免把视口外的触发按钮 scrollIntoView 拉回视口。
+  if (el.closest('[data-focus-restore]')) return;
   const rect = el.getBoundingClientRect();
   // 已在视口内：浏览器本来也不会滚，别做无谓的写入
   if (rect.top >= 0 && rect.bottom <= window.innerHeight) return;
