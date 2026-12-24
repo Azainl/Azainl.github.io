@@ -11,6 +11,9 @@ const year = new Date().getFullYear();
       © {year} {SITE.name} · 用 Astro 构建
     </p>
     <div class="footer-links">
+      <a class="footer-bookmarks" href={url('/bookmarks/')} title="查看本地夹入的书签">
+        书签夹<span class="bookmark-badge" data-bookmark-count hidden>0</span>
+      </a>
       {/* href 故意指向归档页：无 JS、中键或脚本失败时仍有一个可用的去处；
           有 JS 时由 scripts/randomPost.ts 升级成「随机打开一篇」。 */}
       <a
@@ -37,4 +40,6 @@ const year = new Date().getFullYear();
 
 <script>
   import '../scripts/randomPost';
+  // 页脚计数徽标随书签增删实时更新（bookmarks.ts 监听 onPageLoad 并自注册）
+  import '../scripts/bookmarks';
 </script>

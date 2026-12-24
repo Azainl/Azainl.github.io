@@ -1,0 +1,59 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../consts';
+import { Icon } from 'astro-icon/components';
+import MoonMark from '../components/MoonMark.astro';
+import { getPublishedPosts } from '../utils/posts';
+import { url } from '../utils/url';
+
+const posts = await getPublishedPosts();
+
+// 构建期把全部已发布文章的轻量目录表嵌入页面（slug → title/description），
+// 书签本地只存 slug 与时间戳；读取时按 slug 还原最新标题，文章改题自动同步、删文自动剔除。
+const catalog = Object.fromEntries(
+  posts.map((p) => [p.id, { title: p.data.title, description: p.data.description, tags: p.data.tags }]),
+);
+---
+
+<BaseLayout title={`书签夹 · ${SITE.name}`} description="夹在这台设备浏览器里的文章书签。" noindex>
+  <div class="page-head reveal">
+    <button class="post-back" id="back-button" type="button" aria-label="返回上一页">
+      <Icon name="arrow-left" size={15} />
+      <span>返回</span>
+    </button>
+    <p class="page-label">书签夹</p>
+    <h1>夹住想重读的那几页</h1>
+    <p>像把书签夹进正在读的书里。书签只保存在这台设备的浏览器中，不上传、不追踪。</p>
+  </div>
+
+  <section class="bookmark-shelf reveal" data-bookmark-shelf style="--reveal-delay: 80ms" aria-label="本地书签列表">
+    <div class="bookmark-toolbar" data-bookmark-actions hidden>
+      <p class="bookmark-summary">共夹入 <strong data-bookmark-total>0</strong> 篇</p>
+      <div class="bookmark-toolbar-btns">
+        <button class="bookmark-tool-btn" type="button" data-bookmark-export>导出清单</button>
+        <button class="bookmark-tool-btn bookmark-clear" type="button" data-bookmark-clear>清空书签夹</button>
+      </div>
+    </div>
+
+    <ol class="bookmark-list" data-bookmark-list hidden></ol>
+
+    <div class="bookmark-empty" data-bookmark-empty>
+      <div class="bookmark-empty-mark" aria-hidden="true">
+        <MoonMark class="bookmark-empty-moon" />
+        <span class="bookmark-empty-ribbon"></span>
+      </div>
+      <h2>书签夹还是空的</h2>
+      <p>读到想回头再看的一篇时，点文章右上角的「夹书签」，它就会躺在这里。</p>
+      <div class="bookmark-empty-links">
+        <a class="back-link" href={url('/archive/')}>去翻全部文章</a>
+        <a class="bookmark-quiet-link" href={url('/topics/')}>或挑一条阅读线</a>
+      </div>
+    </div>
+  </section>
+
+  <script type="application/json" id="bookmarks-catalog" is:inline set:html={JSON.stringify(catalog)} />
+</BaseLayout>
+
+<script>
+  import '../scripts/bookmarks';
+</script>

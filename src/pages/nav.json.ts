@@ -45,6 +45,7 @@ export const GET: APIRoute = async () => {
     { label: '关于', href: url('/about/'), hint: '这个站点与作者' },
     { label: '订阅', href: url('/subscribe/'), hint: 'RSS / JSON Feed / 按标签订阅' },
     { label: '搜索', href: url('/search/'), hint: '在全部正文里找' },
+    { label: '书签夹', href: url('/bookmarks/'), hint: '你夹在浏览器里的文章' },
     {
       label: 'RSS 源',
       href: url('/rss.xml'),
