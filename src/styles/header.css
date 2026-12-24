@@ -611,23 +611,12 @@
   transform: scale(0.94);
 }
 
-.theme-toggle [data-icon] {
-  /* 图标本身既有悬停旋转，也有主题切换时的出现/消失过渡。
-     曲线沿用交互令牌 --ease-ui（快起慢收）；悬停旋转 0.3s 保留，
-     主题图标切换另有一组更短的 enter/exit，见下。 */
-  transition:
-    transform 0.3s var(--ease-ui),
-    opacity 0.22s var(--ease-ui);
-}
-
-.theme-toggle:hover [data-icon] {
-  transform: rotate(90deg);
-}
-
 /* 图标显示的是「当前生效的主题」：深色时月亮、浅色时太阳。
-   只剩两个状态，所以不需要 monitor 兜底了。
-   display 同时是「旧图标退出」的方式：新主题的图标一获得 display，
-   下面挂的入场动画就播放；另一个被 display:none 立即收起，不占布局。 */
+   悬停反馈由按钮本身的朱砂描边/文字色承担，不再给图标加 rotate(90deg)：
+   旧写法与入场动画结束态(0deg)不一致，导致动画结束瞬间图标跳成旋转 90°
+   （月亮侧歪 90°），且跨页 data-theme 属性变化时也会误触发入场旋转。
+   现在只在 applyTheme 切换主题时给按钮加 .icon-animate 播放一次入场，
+   终态 transform: none 与基础态完全一致，结束后零跳变。 */
 .theme-toggle .icon-sun,
 .theme-toggle .icon-moon {
   display: none;
@@ -635,17 +624,16 @@
 }
 html[data-theme='light'] .theme-toggle .icon-sun {
   display: inline-block;
-  animation: icon-in-light 0.28s var(--ease-ui) backwards;
 }
 html[data-theme='dark'] .theme-toggle .icon-moon {
   display: inline-block;
+}
+html[data-theme='light'] .theme-toggle.icon-animate .icon-sun {
+  animation: icon-in-light 0.28s var(--ease-ui) backwards;
+}
+html[data-theme='dark'] .theme-toggle.icon-animate .icon-moon {
   animation: icon-in-dark 0.28s var(--ease-ui) backwards;
 }
-
-/* 入场：从反方向转 70° + 略小，转正并放大回 1。
-   只动 transform/opacity，不触发布局。
-   fill-mode 用 backwards 而不是 both：动画结束后不残留 transform，
-   悬停时 [data-icon] 的 rotate(90deg) 才能正常接管。 */
 @keyframes icon-in-light {
   from {
     opacity: 0;

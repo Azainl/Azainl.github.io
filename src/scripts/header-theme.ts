@@ -69,12 +69,23 @@ function syncThemeColor(): void {
 // 卡片）一起在 0.3s 内平滑过渡，而不是只有 body 在渐变、其余元素瞬切。
 // 定时器单独持有：连续点击时后一次会清掉前一次的定时器，避免类被提前移除。
 let themeSwitchTimer: number | undefined;
+let iconAnimTimer: number | undefined;
 
 function applyTheme(pref: ThemePref, persist = true): void {
   const root = document.documentElement;
   // 先挂上过渡类再改主题，让颜色变化在同一帧开始过渡
   root.classList.add('theme-switching');
   root.dataset.theme = pref;
+  // 只有真实切换主题才播图标入场动画（初始加载不播）。先移除再强制重排，
+  // 保证连续快速点击时每次都从头播放；动画 0.28s 结束即摘类，回到无变换基础态。
+  const toggle = document.getElementById('theme-toggle');
+  if (toggle) {
+    toggle.classList.remove('icon-animate');
+    void toggle.offsetWidth;
+    toggle.classList.add('icon-animate');
+    window.clearTimeout(iconAnimTimer);
+    iconAnimTimer = window.setTimeout(() => toggle.classList.remove('icon-animate'), 300);
+  }
   if (persist) localStorage.setItem('theme', pref);
   root.classList.toggle('dark', pref === 'dark');
   syncToggleLabel(pref);

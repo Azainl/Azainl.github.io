@@ -26,7 +26,7 @@ export interface VtVector {
 }
 
 /** 路径是否属于分页序列（'/' 或 '/page/N/'） */
-export function isPagedPath(pathname: string): boolean {
+function isPagedPath(pathname: string): boolean {
   return pathname === '/' || /^\/page\/\d+\/?$/.test(pathname);
 }
 

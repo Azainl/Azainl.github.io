@@ -119,7 +119,8 @@
   transition: text-decoration-color var(--dur-ui) var(--ease-ui);
 }
 
-.prose a:hover {
+.prose a:hover,
+.prose a:focus-visible {
   text-decoration-color: var(--accent);
 }
 

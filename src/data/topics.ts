@@ -11,7 +11,7 @@
  *
  * 新增专题：在 TOPICS 里加一项，posts 写**文章 id**（= src/content/posts 下的文件名去掉 .md）。
  * 指向不存在或还没发布的 id、同一篇重复出现、或跨不到 3 个标签，都会让 `npm run check` 报错
- * （校验逻辑在 src/utils/topics.ts 的 checkTopics）。
+ * （校验逻辑在 scripts/checks/content.mjs 的 T-41 段独立实现）。
  */
 export interface TopicMeta {
   /** 展示名 */

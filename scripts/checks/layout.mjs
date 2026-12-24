@@ -1756,7 +1756,7 @@ export async function runLayoutChecks({
   // 这些动效的表现特性（动画名、缓动、时长）不会让功能报错，但改错一条
   // 选择器或把 animation 写漏，界面就悄悄失去动效。全部用 computed style 钉住。
 
-  // ① 主题切换图标入场动画：浅色挂 icon-in-light，点击后深色挂 icon-in-dark
+  // ① 主题切换图标入场动画：初始加载静止不播；点击切到深色挂 icon-in-dark 且结束后无角度跳变
   await runPage(
     `${BASE}/posts/blog-build-notes/`,
     async (cdp, label) => {
@@ -1774,16 +1774,20 @@ export async function runLayoutChecks({
           };
         })()`,
       );
-      // 默认 prefers-color-scheme: light（runPage 显式设成 light）
+      // 初始加载不该无故自转（旧版首屏就播 icon-in-light）
       check(
-        `${label}: 浅色主题图标挂 icon-in-light 入场动画`,
-        !!initial && initial.sunAnim === 'icon-in-light' && initial.moonAnim === 'none',
+        `${label}: 初始加载时太阳图标静止（不播入场动画、月亮隐藏）`,
+        !!initial && initial.sunAnim === 'none' && initial.moonAnim === 'none' && initial.theme === 'light',
         initial ? `sun=${initial.sunAnim} moon=${initial.moonAnim} theme=${initial.theme}` : JSON.stringify(initial),
       );
 
-      // 点击切换主题：月亮应立刻挂上 icon-in-dark 入场动画
-      await evaluate(cdp, `document.getElementById('theme-toggle').click()`);
-      await sleep(90);
+      // 在真实鼠标悬停态下点击切换主题（旧 bug：hover rotate(90deg) 在动画结束瞬间突跳）
+      const box = await evaluate(cdp, `(() => { const r = document.getElementById('theme-toggle').getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })()`);
+      await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: box.x, y: box.y });
+      await sleep(350);
+      await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: box.x, y: box.y, button: 'left', clickCount: 1 });
+      await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: box.x, y: box.y, button: 'left', clickCount: 1 });
+      await sleep(60);
       const toggled = await evaluate(
         cdp,
         `(() => {
@@ -1829,6 +1833,43 @@ export async function runLayoutChecks({
           trans.tf.includes('cubic-bezier(0, 0, 0.3, 1)') &&
           trans.tp.includes('transform'),
         trans ? `tf=${trans.tf} tp=${trans.tp}` : JSON.stringify(trans),
+      );
+
+      // 切回浅色并全程逐帧采样角度：悬停状态下动画结束前后不得出现跳变
+      const seq = await evaluate(
+        cdp,
+        `(async () => {
+          const btn = document.getElementById('theme-toggle');
+          btn.click();
+          const out = [];
+          for (let k = 0; k < 32; k++) {
+            const sun = btn.querySelector('.icon-sun');
+            const m = getComputedStyle(sun).transform.match(/matrix\\(([^)]+)\\)/);
+            const deg = m ? Math.round(Math.atan2(Number(m[1].split(',')[1]), Number(m[1].split(',')[0])) * 180 / Math.PI) : 0;
+            out.push(deg);
+            await new Promise((r) => requestAnimationFrame(r));
+          }
+          return { angles: out, animAfter: btn.classList.contains('icon-animate'), finalTf: getComputedStyle(btn.querySelector('.icon-sun')).transform };
+        })()`
+      );
+      const angs = seq && Array.isArray(seq.angles) ? seq.angles.map((a) => (a < 0 ? a + 360 : a)) : [];
+      let maxJump = 0;
+      for (let i = 1; i < angs.length; i++) {
+        const d = Math.abs(angs[i] - angs[i - 1]);
+        const wrapped = Math.min(d, 360 - d);
+        if (wrapped > maxJump) maxJump = wrapped;
+      }
+      check(
+        `${label}: 悬停点击切换主题时图标角度平滑收敛且无末尾跳变（最大帧间角差 < 25°，终态 transform=none）`,
+        !!seq && maxJump < 25 && angs[angs.length - 1] % 360 === 0 && seq.finalTf === 'none',
+        seq ? `maxJump=${Math.round(maxJump)} last=${angs[angs.length - 1]} finalTf=${seq.finalTf}` : JSON.stringify(seq),
+      );
+      await sleep(360);
+      const cleaned = await evaluate(cdp, `!document.getElementById('theme-toggle').classList.contains('icon-animate')`);
+      check(
+        `${label}: 入场动画结束后 icon-animate 状态类已被清理`,
+        cleaned === true,
+        'icon-animate still present=' + String(!cleaned),
       );
     },
     '动效-主题图标',

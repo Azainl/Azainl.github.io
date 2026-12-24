@@ -76,7 +76,7 @@ export function feedLastBuildDate(posts: Post[]): Date {
  * `selfUrl` 给了才输出 `<atom:link rel="self">`；**调用方必须同时**在
  * `rss({ xmlns: { atom: ... } })` 里声明命名空间，否则是非法 XML。
  */
-export function feedCustomData({
+function feedCustomData({
   selfUrl,
   lastBuildDate,
 }: {
@@ -107,7 +107,7 @@ export function feedCustomData({
  *    给个 undefined 虽然不会写出空标签，却会让「这篇是摘要档」的意图藏在类型里。
  *    所以这里按篇判断，只有真正拿到 HTML 的才带 content 字段。
  */
-export function toRssItems(
+function toRssItems(
   posts: Post[],
   contents: Map<string, string> | null,
   site: URL,
