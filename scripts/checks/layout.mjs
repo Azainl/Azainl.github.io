@@ -4430,4 +4430,156 @@ export async function runLayoutChecks({
       'UI-复制链接按钮不改变大小',
     );
   }
+
+
+  // ---- 2026-12-24 UI 与阅读体验优化批次 ----
+  // ① 目录高亮跟随当前阅读节（长小节内不断线）+ 切换激活项不拽动正文滚动位置
+  await runPage(
+    `${BASE}/posts/waiting-is-work/`,
+    async (cdp, label) => {
+      const r = await evaluate(
+        cdp,
+        `(async () => {
+          const links = [...document.querySelectorAll('.toc-list a')];
+          const sections = links.map((a) => {
+            const el = document.getElementById(a.dataset.tocLink);
+            return { id: a.dataset.tocLink, top: el.getBoundingClientRect().top + window.scrollY };
+          });
+          // 停在第一节与第二节中间的段落位置（此时按旧 15%-30% 窄带规则 active 为 null）
+          const firstTop = sections[0].top;
+          const secondTop = sections[1] ? sections[1].top : document.documentElement.scrollHeight;
+          const midY = Math.round((firstTop + secondTop) / 2 - window.innerHeight * 0.4);
+          window.scrollTo({ top: Math.max(0, midY), behavior: 'instant' });
+          await new Promise((res) => setTimeout(res, 350));
+          const activeAtMid = document.querySelector('.toc-list a.active')?.dataset.tocLink || null;
+          // 继续往下滚到最后一节后面的正文尾部（离开所有标题之后）
+          window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+          await new Promise((res) => setTimeout(res, 350));
+          const activeAtEnd = document.querySelector('.toc-list a.active')?.dataset.tocLink || null;
+          const lastId = sections[sections.length - 1]?.id || null;
+          const totalActive = document.querySelectorAll('.toc-list a.active').length;
+          return { activeAtMid, firstId: sections[0]?.id, activeAtEnd, lastId, totalActive, yEnd: window.scrollY };
+        })()`,
+      );
+      check(
+        `${label}: 停在第一节与第二节之间的正文中段时目录仍有激活项`,
+        !!r && !!r.firstId && r.activeAtMid === r.firstId,
+        JSON.stringify(r),
+      );
+      check(
+        `${label}: 滚到全文末尾（标题早已滚出视口）时目录停在最后一节且唯一激活`,
+        !!r && r.activeAtEnd === r.lastId && r.totalActive === 1,
+        JSON.stringify(r),
+      );
+    },
+    '交互-目录正文中段高亮不断线',
+  );
+
+  // ② 页头向下滚收起后：Tab 焦点进入页头立即放下；鼠标触到屏幕顶缘（header-peek）露出，移走收回
+  await runPage(
+    `${BASE}/posts/blog-build-notes/`,
+    async (cdp, label) => {
+      await evaluate(cdp, `window.scrollTo({ top: 800, behavior: 'instant' })`);
+      await sleep(500);
+      const hiddenBefore = await evaluate(cdp, `(() => {
+        const h = document.querySelector('.site-header');
+        return { cls: h.classList.contains('header-hidden'), top: Math.round(h.getBoundingClientRect().top) };
+      })()`);
+      await evaluate(cdp, `document.querySelector('.site-nav a').focus({ preventScroll: true })`);
+      await sleep(420);
+      const afterFocus = await evaluate(cdp, `(() => {
+        const h = document.querySelector('.site-header');
+        return { cls: h.classList.contains('header-hidden'), top: Math.round(h.getBoundingClientRect().top), focusedInHeader: h.contains(document.activeElement) };
+      })()`);
+      // 移开焦点、回到收起态后测鼠标触顶缘
+      await evaluate(cdp, `document.activeElement.blur(); window.scrollBy(0, 120)`);
+      await sleep(450);
+      await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 200, y: 2 });
+      await sleep(380);
+      const peeking = await evaluate(cdp, `(() => {
+        const h = document.querySelector('.site-header');
+        return { peek: h.classList.contains('header-peek'), top: Math.round(h.getBoundingClientRect().top) };
+      })()`);
+      await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 200, y: 300 });
+      await sleep(380);
+      const afterLeave = await evaluate(cdp, `(() => {
+        const h = document.querySelector('.site-header');
+        return { peek: h.classList.contains('header-peek'), top: Math.round(h.getBoundingClientRect().top) };
+      })()`);
+      check(
+        `${label}: 前置条件：向下滚动后页头确实收起（top < 0）`,
+        !!hiddenBefore && hiddenBefore.cls === true && hiddenBefore.top < 0,
+        JSON.stringify(hiddenBefore),
+      );
+      check(
+        `${label}: 键盘焦点进入收起页头后页头立即放下可见（top=0 且无 header-hidden）`,
+        !!afterFocus && afterFocus.focusedInHeader && !afterFocus.cls && afterFocus.top === 0,
+        JSON.stringify(afterFocus),
+      );
+      check(
+        `${label}: 收起页头后鼠标触到屏幕顶缘 2px 处临时露出（header-peek 生效）`,
+        !!peeking && peeking.peek && peeking.top === 0,
+        JSON.stringify(peeking),
+      );
+      check(
+        `${label}: 鼠标离开顶缘区域后页头重新收回`,
+        !!afterLeave && !afterLeave.peek && afterLeave.top < 0,
+        JSON.stringify(afterLeave),
+      );
+    },
+    '交互-收起页头焦点与触顶唤出',
+  );
+
+  // ③ 题头系列条中文字体用界面无衬线（不用无中文字形的 --font-mono）
+  await runPage(
+    `${BASE}/posts/blog-build-notes/`,
+    async (cdp, label) => {
+      const r = await evaluate(
+        cdp,
+        `(() => {
+          const s = document.querySelector('.post-series');
+          if (!s) return null;
+          const cs = getComputedStyle(s);
+          return { family: cs.fontFamily.split(',')[0].replace(/["']/g, ''), variant: cs.fontVariantNumeric, text: s.textContent.trim() };
+        })()`,
+      );
+      check(
+        `${label}: 系列条「本系列共 N 篇」容器字体为 Geist Variable 且数字 tabular-nums`,
+        !!r && r.family === 'Geist Variable' && r.variant.includes('tabular-nums') && r.text.includes('本系列共'),
+        JSON.stringify(r),
+      );
+    },
+    'UI-系列条中文字体收口',
+  );
+
+  // ④ 首页文章列表行键盘聚焦（:focus-visible）共享悬停反馈：暖底、朱砂标题与 ↗ 提示
+  await runPage(
+    `${BASE}/`,
+    async (cdp, label) => {
+      await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+      const r = await evaluate(
+        cdp,
+        `(async () => {
+          const a = document.querySelector('.post-row > a');
+          a.focus({ preventScroll: true });
+          await new Promise((res) => setTimeout(res, 280));
+          const cs = getComputedStyle(a);
+          const title = getComputedStyle(a.querySelector('.post-row-title'));
+          const after = getComputedStyle(a, '::after');
+          return {
+            matches: a.matches(':focus-visible'),
+            bg: cs.backgroundColor,
+            titleColor: title.color,
+            arrowOpacity: after.opacity,
+          };
+        })()`,
+      );
+      check(
+        `${label}: 键盘聚焦列表行链接时出现暖底、朱砂标题与 ↗ 进入提示`,
+        !!r && r.matches && r.bg === 'rgb(239, 231, 213)' && r.titleColor === 'rgb(180, 68, 31)' && r.arrowOpacity === '1',
+        JSON.stringify(r),
+      );
+    },
+    '交互-文章列表行键盘焦点反馈',
+  );
 }

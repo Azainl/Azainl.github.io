@@ -150,8 +150,11 @@
   background: color-mix(in srgb, var(--bg-soft) 60%, transparent);
   border-radius: var(--radius);
   box-shadow: inset 2px 0 0 var(--accent);
-  font-family: var(--font-mono);
+  /* 内容是「本系列共 N 篇 · 第 k 篇 系列名」中文混排：用 --font-sans，
+     数字靠 tabular-nums 对齐；纯西文等宽 --font-mono 无中文字形会让汉字回退。 */
+  font-family: var(--font-sans);
   font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
   color: var(--ink-3);
 }
 .post-series svg {

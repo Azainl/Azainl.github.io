@@ -2,7 +2,12 @@
  * 目录：滚动时高亮当前标题，并让当前项在目录栏内保持可见。
  * 只滚动目录栏自身（不带动页面），体验更顺。
  */
+let tocCleanup: (() => void) | undefined;
 function initToc() {
+  if (tocCleanup) {
+    tocCleanup();
+    tocCleanup = undefined;
+  }
   const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]')];
   if (!links.length) return;
   const map = new Map<string, HTMLAnchorElement>();
@@ -16,40 +21,81 @@ function initToc() {
   if (!targets.length) return;
 
   const rail = document.querySelector<HTMLElement>('.toc-rail');
+  const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let currentId: string | null = null;
+
+  // 只滚动目录栏自身，绝不调用 scrollIntoView / window.scrollTo：
+  // 全局 html 开了 scroll-behavior:smooth，scrollIntoView 会连带滚动页面祖先，
+  // 事后再 window.scrollTo 往回拽会触发平滑滚动动画把正文拉飘。
+  const keepActiveVisibleInRail = (a: HTMLAnchorElement) => {
+    if (!rail || rail.scrollHeight <= rail.clientHeight) return;
+    const railRect = rail.getBoundingClientRect();
+    const aRect = a.getBoundingClientRect();
+    const pad = 24;
+    let nextTop: number | null = null;
+    if (aRect.top < railRect.top + pad) {
+      nextTop = rail.scrollTop - (railRect.top + pad - aRect.top);
+    } else if (aRect.bottom > railRect.bottom - pad) {
+      nextTop = rail.scrollTop + (aRect.bottom - (railRect.bottom - pad));
+    }
+    if (nextTop !== null) {
+      rail.scrollTo({ top: Math.max(0, nextTop), behavior: reduceMotion() ? 'auto' : 'smooth' });
+    }
+  };
 
   const setActive = (id: string | null) => {
+    const changed = id !== currentId;
+    currentId = id;
     for (const [key, a] of map) {
       const on = key === id;
       a.classList.toggle('active', on);
       if (on) a.setAttribute('aria-current', 'true');
       else a.removeAttribute('aria-current');
-
-      // 让当前项在目录浮层内保持可见；浮层是 fixed 且自带滚动，
-      // 用 scrollIntoView 只滚动浮层本身，不改变页面滚动位置。
-      if (on && rail) {
-        const y = window.scrollY;
-        a.scrollIntoView({ block: 'nearest' });
-        if (window.scrollY !== y) window.scrollTo(0, y);
-      }
+      if (on && changed) keepActiveVisibleInRail(a);
     }
   };
 
-  if ('IntersectionObserver' in window) {
-    const seen = new Set<string>();
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) seen.add(entry.target.id);
-          else seen.delete(entry.target.id);
-        }
-        // 取当前可见且在文档中最靠前的一个
-        const active = targets.find((t) => seen.has(t.id));
-        setActive(active ? active.id : null);
-      },
-      { rootMargin: '-15% 0px -70% 0px', threshold: 0 },
-    );
-    targets.forEach((t) => io.observe(t));
-  }
+  // 用「阅读基准线」求当前所在节，而不是只盯视口 15%~30% 的窄带。
+  // 原 IntersectionObserver 窄带方案在标题之间隔着长段落/代码块时，
+  // 标题全部滚出窄带后 active 会变成 null —— 读正文时目录高亮直接断掉。
+  // 规则：最后一个标题顶部越过基准线（页头下缘往下约 20% 视口高）即当前节；
+  // 还没越过第一个标题时，若第一个标题已在视口内则默认落在第 1 节。
+  const computeActiveId = (): string | null => {
+    const headerBottom = document.querySelector('.site-header')?.getBoundingClientRect().bottom ?? 60;
+    const baseline = Math.max(headerBottom + 12, window.innerHeight * 0.22);
+    let active: string | null = null;
+    for (const t of targets) {
+      if (t.getBoundingClientRect().top <= baseline) active = t.id;
+      else break;
+    }
+    if (!active && targets[0].getBoundingClientRect().top < window.innerHeight * 0.85) {
+      active = targets[0].id;
+    }
+    return active;
+  };
+
+  let tocRaf = 0;
+  const scheduleTocSync = () => {
+    if (tocRaf) return;
+    tocRaf = window.requestAnimationFrame(() => {
+      tocRaf = 0;
+      setActive(computeActiveId());
+    });
+  };
+  window.addEventListener('scroll', scheduleTocSync, { passive: true });
+  window.addEventListener('resize', scheduleTocSync);
+  window.addEventListener('load', scheduleTocSync);
+  const onLinkClick = () => scheduleTocSync();
+  links.forEach((a) => a.addEventListener('click', onLinkClick));
+  scheduleTocSync();
+  tocCleanup = () => {
+    window.removeEventListener('scroll', scheduleTocSync);
+    window.removeEventListener('resize', scheduleTocSync);
+    window.removeEventListener('load', scheduleTocSync);
+    links.forEach((a) => a.removeEventListener('click', onLinkClick));
+    if (tocRaf) window.cancelAnimationFrame(tocRaf);
+    tocRaf = 0;
+  };
 }
 
 /** 阅读进度条：桌面是目录左侧的竖线，移动端是顶部横线（同一个比例驱动） */

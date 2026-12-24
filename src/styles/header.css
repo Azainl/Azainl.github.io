@@ -40,6 +40,13 @@
   transform: translateY(-100%);
 }
 
+/* 页头收起后：焦点移进页头内部，或鼠标触到屏幕顶缘临时唤出（header-peek），
+   立即放下页头，不必先向上滚一截才能点导航。特异性 (0,2,0) 高于 .header-hidden。 */
+.site-header.header-hidden:focus-within,
+.site-header.header-hidden.header-peek {
+  transform: translateY(0);
+}
+
 .header-inner {
   max-width: var(--container-wide);
   margin: 0 auto;

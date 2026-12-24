@@ -37,6 +37,33 @@ export function initHeaderScroll(): void {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   window.addEventListener('scroll', onScroll, { passive: true });
+  // 页头收起时：键盘焦点进入页头立即放下（避免焦点在视口外的隐藏栏里）；
+  // 鼠标移到视口顶部 8px 边缘带时临时露出，移开或再次向下滚动即收回。
+  document.addEventListener('focusin', onHeaderFocusIn);
+  document.addEventListener('mousemove', onHeaderEdgeMove, { passive: true });
+}
+
+function revealHeaderForUse(): void {
+  if (!hidden) return;
+  hidden = false;
+  document.querySelector<HTMLElement>('.site-header')?.classList.remove('header-hidden', 'header-peek');
+}
+
+function onHeaderFocusIn(e: FocusEvent): void {
+  const target = e.target as Element | null;
+  if (target?.closest?.('.site-header')) revealHeaderForUse();
+}
+
+function onHeaderEdgeMove(e: MouseEvent): void {
+  const header = document.querySelector<HTMLElement>('.site-header');
+  if (!header) return;
+  if (!header.classList.contains('header-hidden')) {
+    header.classList.remove('header-peek');
+    return;
+  }
+  const insideHeader = e.target instanceof Element && !!e.target.closest('.site-header');
+  if (e.clientY <= 8 || insideHeader) header.classList.add('header-peek');
+  else header.classList.remove('header-peek');
 }
 
 // 模块级状态：只绑一次监听，状态就放模块里。
