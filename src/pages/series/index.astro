@@ -59,12 +59,15 @@ const jsonLd = {
   <section class="archive reveal" style="padding-top: 0; --reveal-delay: 80ms">
     <ul class="post-list">
       {
-        series.map((item) => (
-          <li class="post-row">
+        series.map((item, i) => (
+          <li class="post-row" style={`--row-delay: ${i * 45}ms`}>
             <a href={url(`/series/${item.slug}/`)}>
-              <span class="post-count">{item.posts.length} 篇</span>
+              <span class="post-index">{String(i + 1).padStart(2, '0')}</span>
               <div>
-                <h2 class="post-row-title">{item.name}</h2>
+                <div class="post-row-heading">
+                  <h2 class="post-row-title">{item.name}</h2>
+                  <span class="row-badge">{item.posts.length} 篇</span>
+                </div>
                 <p>{item.description}</p>
               </div>
             </a>

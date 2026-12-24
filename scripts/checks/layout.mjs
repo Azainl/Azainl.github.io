@@ -4623,4 +4623,197 @@ export async function runLayoutChecks({
     },
     '交互-文章列表行键盘焦点反馈',
   );
+
+  // ---- 2026-12-24 第二轮 UI 与订阅/专题/抽屉体验批次 ----
+  // ① 桌面目录进度线从条目列表区开始，不穿进「目录」标题左侧
+  await runPage(
+    `${BASE}/posts/blog-build-notes/`,
+    async (cdp, label) => {
+      const r = await evaluate(
+        cdp,
+        `(() => {
+          const list = document.querySelector('.toc-list').getBoundingClientRect();
+          const title = document.querySelector('.toc-title').getBoundingClientRect();
+          const bar = document.querySelector('.toc-progress').getBoundingClientRect();
+          return { listTop: Math.round(list.top), titleBottom: Math.round(title.bottom), barTop: Math.round(bar.top), barBottom: Math.round(bar.bottom) };
+        })()`,
+      );
+      check(
+        `${label}: 桌面目录进度线起点对齐条目列表区（不早于标题底部、与列表顶偏差 ≤ 4px）`,
+        !!r && r.barTop >= r.titleBottom && Math.abs(r.barTop - r.listTop) <= 4,
+        JSON.stringify(r),
+      );
+    },
+    'UI-目录进度线不压标题',
+  );
+
+  // ② 移动端目录抽屉：自适应高度不拖空白到底部、有显式关闭按钮且点击后收起并归还焦点
+  await runPage(
+    `${BASE}/posts/blog-build-notes/`,
+    async (cdp, label) => {
+      await evaluate(cdp, `document.getElementById('toc-toggle').click()`);
+      await sleep(500);
+      const opened = await evaluate(
+        cdp,
+        `(() => {
+          const rail = document.getElementById('toc-panel');
+          const closeBtn = document.getElementById('toc-close');
+          const rr = rail.getBoundingClientRect();
+          const cr = closeBtn.getBoundingClientRect();
+          return {
+            open: rail.classList.contains('open'),
+            railBottom: Math.round(rr.bottom),
+            vh: window.innerHeight,
+            closeVisible: getComputedStyle(closeBtn).display !== 'none' && cr.width > 0,
+            closeW: Math.round(cr.width),
+            duplicateTitleHidden: getComputedStyle(rail.querySelector('.toc-title')).display === 'none',
+            minTextGapOk: (() => {
+              const prog = document.querySelector('.toc-progress').getBoundingClientRect();
+              const firstA = rail.querySelector('.toc-list a').getBoundingClientRect();
+              return firstA.left >= prog.right + 6;
+            })(),
+          };
+        })()`,
+      );
+      check(
+        `${label}: 抽屉底部随内容收口（不到视口底）且进度线不压首项文字`,
+        !!opened && opened.open && opened.railBottom < opened.vh - 24 && opened.minTextGapOk,
+        JSON.stringify(opened),
+      );
+      check(
+        `${label}: 抽屉内有可见的关闭按钮且隐藏了重复的「目录」小标题`,
+        !!opened && opened.closeVisible && opened.closeW >= 32 && opened.duplicateTitleHidden,
+        JSON.stringify(opened),
+      );
+      await evaluate(cdp, `document.getElementById('toc-close').click()`);
+      await sleep(450);
+      const closed = await evaluate(
+        cdp,
+        `(() => ({
+          open: document.getElementById('toc-panel').classList.contains('open'),
+          expanded: document.getElementById('toc-toggle').getAttribute('aria-expanded'),
+          focused: document.activeElement?.id,
+          bodyClass: document.body.classList.contains('toc-open'),
+        }))()`,
+      );
+      check(
+        `${label}: 点击抽屉关闭按钮后抽屉收起、解锁背景并把焦点还给「目录」按钮`,
+        !!closed && !closed.open && closed.expanded === 'false' && closed.focused === 'toc-toggle' && !closed.bodyClass,
+        JSON.stringify(closed),
+      );
+    },
+    '交互-移动端抽屉自适应与关闭按钮',
+    { width: 390, height: 844 },
+  );
+
+  // ③ 专题详情页导语干净无「。·」叠用，统计行独立可读
+  await runPage(
+    `${BASE}/topics/tool-craft/`,
+    async (cdp, label) => {
+      const r = await evaluate(
+        cdp,
+        `(() => {
+          const desc = document.querySelector('.page-head > p:not(.page-label):not(.page-stats)');
+          const stats = document.querySelector('.page-head .page-stats');
+          return {
+            descText: desc ? desc.textContent.trim() : '',
+            hasStats: !!stats,
+            statsText: stats ? stats.textContent.replace(/\\s+/g, ' ').trim() : '',
+            statsFont: stats ? getComputedStyle(stats).fontFamily.split(',')[0].replace(/["']/g, '') : null,
+          };
+        })()`,
+      );
+      check(
+        `${label}: 专题详情导语不含「。·」拼接，统计信息独立成 sans 小字行`,
+        !!r && !r.descText.includes('· 共') && !r.descText.endsWith('·') && r.hasStats && r.statsText.includes('共') && r.statsText.includes('篇') && r.statsFont === 'Geist Variable',
+        JSON.stringify(r),
+      );
+    },
+    'UI-专题详情导语与统计分层',
+  );
+
+  // ④ 订阅页标签 feed 双列紧凑网格（无横向溢出、含中文用 sans 字体、错峰入场动画挂上）
+  await runPage(
+    `${BASE}/subscribe/`,
+    async (cdp, label) => {
+      const r = await evaluate(
+        cdp,
+        `(() => {
+          const grid = document.querySelector('.feed-list-tags');
+          if (!grid) return null;
+          const lis = [...grid.querySelectorAll('li')];
+          const firstRect = lis[0].getBoundingClientRect();
+          const secondRect = lis[1].getBoundingClientRect();
+          const cs = getComputedStyle(lis[0]);
+          const linkCs = getComputedStyle(lis[0].querySelector('a'));
+          return {
+            cols: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+            secondInSameRow: Math.abs(secondRect.top - firstRect.top) < 4,
+            anim: cs.animationName,
+            linkFont: linkCs.fontFamily.split(',')[0].replace(/["']/g, ''),
+            overflowX: document.documentElement.scrollWidth > window.innerWidth,
+          };
+        })()`,
+      );
+      check(
+        `${label}: 订阅页标签源排成两列网格、挂上错峰入场动画且链接用无衬线字体`,
+        !!r && r.cols === 2 && r.secondInSameRow && r.anim === 'feed-tag-in' && r.linkFont === 'Geist Variable' && !r.overflowX,
+        JSON.stringify(r),
+      );
+    },
+    'UI-订阅页标签双列网格',
+  );
+
+  // ⑤ 专题与系列总览左列为序号 01 且标题旁有篇数轻标
+  await runPage(
+    `${BASE}/topics/`,
+    async (cdp, label) => {
+      const r = await evaluate(
+        cdp,
+        `(() => {
+          const first = document.querySelector('.post-row');
+          return {
+            indexText: first?.querySelector('.post-index')?.textContent.trim(),
+            badgeText: first?.querySelector('.row-badge')?.textContent.trim(),
+          };
+        })()`,
+      );
+      check(
+        `${label}: 专题总览左列显示序号 01，篇数以 row-badge 轻标呈现`,
+        !!r && r.indexText === '01' && /^[0-9]+ 篇$/.test(r.badgeText || ''),
+        JSON.stringify(r),
+      );
+    },
+    'UI-专题系列总览序号轻标',
+  );
+  // ---- 窄屏页头搜索按钮与主题切换按钮视觉尺寸一致 ----
+  await runPage(
+    `${BASE}/`,
+    async (cdp, label) => {
+      const r = await evaluate(cdp, `(() => {
+        const s = document.querySelector('.header-search-link');
+        const t = document.getElementById('theme-toggle');
+        const sr = s.getBoundingClientRect(), tr = t.getBoundingClientRect();
+        return {
+          sw: Math.round(sr.width * 100) / 100, sh: Math.round(sr.height * 100) / 100,
+          tw: Math.round(tr.width * 100) / 100, th: Math.round(tr.height * 100) / 100,
+          sameY: Math.abs(sr.top - tr.top) < 1,
+          sColor: getComputedStyle(s).color, tColor: getComputedStyle(t).color,
+          hitInsetS: getComputedStyle(s, '::after').inset, hitInsetT: getComputedStyle(t, '::after').inset,
+        };
+      })()`);
+      check(
+        `${label}: 390px 下搜索按钮与主题按钮外框同为 32×32、同顶线、同文字色`,
+        !!r && r.sw === 32 && r.sh === 32 && r.sw === r.tw && r.sh === r.th && r.sameY && r.sColor === r.tColor,
+        JSON.stringify(r),
+      );
+      check(
+        `${label}: 两个按钮可点击命中区都扩展为 44×44（伪元素 inset -0.375rem）`,
+        !!r && r.hitInsetS === '-6px' && r.hitInsetT === '-6px',
+        JSON.stringify(r),
+      );
+    },
+    'UI-窄屏页头搜索与主题按钮等大',
+    { width: 390, height: 844 },
+  );
 }

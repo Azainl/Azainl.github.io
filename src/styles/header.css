@@ -233,7 +233,8 @@
   border-radius: var(--radius);
   background: transparent;
   color: var(--ink-2);
-  font-family: var(--font-mono);
+  /* 「返回」是中文，不能用无中文字形的 --font-mono，与界面字体统一 */
+  font-family: var(--font-sans);
   font-size: var(--text-sm);
   line-height: 1;
   cursor: pointer;
@@ -523,18 +524,26 @@
     display: none;
   }
   .header-search-link {
+    /* 视觉尺寸与右侧主题切换按钮（.theme-toggle，2rem）完全一致，避免页头一大一小；
+       命中区用 ::after 同样撑大到 44×44px。 */
+    position: relative;
     display: inline-flex;
-    /* 同 theme-toggle：命中区提到 44x44（窄屏才显示此按钮） */
-    width: 2.75rem;
-    height: 2.75rem;
+    width: 2rem;
+    height: 2rem;
     align-items: center;
     justify-content: center;
     border: 1px solid var(--line);
     border-radius: var(--radius);
-    color: var(--ink);
+    background: transparent;
+    color: var(--ink-2);
     font-size: 1.05rem;
     transition: color var(--dur-ui) var(--ease-ui), border-color var(--dur-ui) var(--ease-ui),
-      transform var(--dur-ui) var(--ease-ui);
+      transform 0.1s var(--ease-ui), background-color var(--dur-ui) var(--ease-ui);
+  }
+  .header-search-link::after {
+    content: "";
+    position: absolute;
+    inset: -0.375rem;
   }
   .header-search-link:hover {
     color: var(--accent);

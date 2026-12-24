@@ -76,6 +76,27 @@
   animation: rule-in 0.42s cubic-bezier(0.16, 0.84, 0.28, 1) both;
 }
 
+/* 专题详情页：统计元信息独立成一行，不再拼在导语句号后（避免「。·」叠用） */
+.page-head .page-stats {
+  margin: var(--space-3) 0 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+  animation: stats-fade-in 0.42s var(--ease-ui) 80ms backwards;
+}
+
+@keyframes stats-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 /* 订阅页等「题头 + 小节」的阅读页：首个小节标题不该紧贴题头底线。
    .prose > *:first-child 的 margin-top: 0 会把 h2 的上间距也抹掉，
    导致它顶在题头的 border-bottom 上（实测 prose top 等于题头 content底）。

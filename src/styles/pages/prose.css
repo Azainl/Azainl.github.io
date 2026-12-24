@@ -398,6 +398,66 @@
   color: var(--ink-3);
 }
 
+/* 订阅页标签订阅源：从 12 行竖排长龙改成紧凑索引网格（≥640px 两列，窄屏单列）。
+   卡片内篇数靠右对齐；进入页面时逐格错峰落位（backwards 不锁死 hover transform）。
+   标签名含中文，链接字体改 --font-sans，避免 --font-mono 无汉字回退。 */
+.feed-list-tags {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-3);
+  margin: 0.8em 0 1.2em;
+}
+
+.feed-list-tags li {
+  justify-content: space-between;
+  margin: 0;
+  padding: 0.42rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--surface) 65%, transparent);
+  transition: background-color var(--dur-ui) var(--ease-ui), border-color var(--dur-ui) var(--ease-ui),
+    transform var(--dur-ui) var(--ease-ui);
+  animation: feed-tag-in 0.34s var(--ease-ui) backwards;
+  animation-delay: calc(var(--i, 0) * 26ms);
+}
+
+.feed-list-tags li:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.feed-list-tags li:has(a:active) {
+  transform: scale(0.98);
+}
+
+.feed-list-tags a {
+  font-family: var(--font-sans);
+  color: var(--ink-2);
+  text-decoration: none;
+}
+
+.feed-list-tags a:hover,
+.feed-list-tags li:hover a {
+  color: var(--accent);
+}
+
+@media (max-width: 639.98px) {
+  .feed-list-tags {
+    grid-template-columns: 1fr;
+  }
+}
+
+@keyframes feed-tag-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .feed-back {
   margin-top: 2em;
   display: flex;

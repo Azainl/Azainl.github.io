@@ -69,6 +69,8 @@
   .post-footer .back,
   .post-actions,
   .code-copy,
+  .code-wrap-toggle,
+  .img-lightbox,
   .back-to-top {
     display: none !important;
   }

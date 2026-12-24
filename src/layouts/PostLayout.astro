@@ -202,6 +202,12 @@ const jsonLd = {
   {
     toc.length > 1 && (
       <aside class="toc-rail" id="toc-panel" aria-label="目录">
+        <div class="toc-drawer-bar">
+          <span class="toc-drawer-heading">本章目录</span>
+          <button class="toc-close" id="toc-close" type="button" tabindex="-1" aria-label="关闭目录">
+            <Icon name="x" size={16} />
+          </button>
+        </div>
         <nav class="toc">
           <div class="toc-progress" aria-hidden="true">
             <span class="toc-progress-bar"></span>

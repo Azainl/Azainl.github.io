@@ -143,6 +143,12 @@
 /* 移动端媒体查询的 max-width 要留 0.02px 余量：写成 1079px 时，
    1079.5px 的小数视口既进不了这里、也进不了 1080px 分支，
    抽屉开关和目录会一起消失。 */
+/* 抽屉头部栏与关闭按钮：桌面隐藏，窄屏在下方媒体查询里开启 */
+.toc-drawer-bar,
+.toc-close {
+  display: none;
+}
+
 @media (max-width: 1079.98px) {
   .toc-toggle {
     display: inline-flex;
@@ -160,14 +166,15 @@
        顶部圆角随之取消：它现在贴的是页头底边，不是视口上缘。 */
     top: calc(var(--header-h) + 1px);
     right: 0;
-    bottom: 0;
+    /* 高度跟随条目自适应，不再把一整块空白面板拖到底部；底部收口成圆角浮层 */
+    bottom: auto;
     width: min(20rem, 86vw);
-    max-height: none;
-    padding: var(--space-6) 1.1rem;
+    max-height: calc(100vh - var(--header-h) - var(--space-8));
+    padding: var(--space-3) var(--space-4) var(--space-4);
     background: var(--bg);
     border-left: 1px solid var(--rule);
-    /* 靠视口右缘的一侧不切角，靠正文的一侧跟全站同软 */
-    border-radius: 0 0 0 var(--radius-lg);
+    border-bottom: 1px solid var(--line);
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
     box-shadow: var(--shadow-drawer);
     overflow-y: auto;
     transform: translateX(100%);
@@ -210,10 +217,35 @@
      桌面版靠这条 1rem 让出进度线的位置（见下面 .toc / .toc-progress），
      窄屏砍成 0 之后，进度线（left:0）和首条目次的文字起点就重合了：
      实测 390 宽下两者都在 x=88.3，红线正好压在字上。 */
+  .toc-drawer-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 0 var(--space-2);
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--rule);
+  }
+  .toc-drawer-heading {
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--ink-2);
+  }
+  .toc-close {
+    display: inline-flex;
+  }
   .toc-rail .toc {
     border: none;
     background: transparent;
     padding: 0 0 0 1rem;
+  }
+  /* 抽屉里已有「本章目录」顶栏，隐藏重复的「目录」小标题并让进度线对齐条目顶部 */
+  .toc-rail .toc-title {
+    display: none;
+  }
+  .toc-rail .toc-progress {
+    top: 0.2rem;
   }
   /* 窄屏下上一篇/下一篇纵向堆叠、方向统一 */
   .post-nav {
@@ -238,11 +270,38 @@
   padding-left: 1rem;
 }
 
-/* 阅读进度：细线随滚动向下填充（竖向） */
+.toc-close {
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: color var(--dur-ui) var(--ease-ui), border-color var(--dur-ui) var(--ease-ui),
+    background-color var(--dur-ui) var(--ease-ui), transform var(--dur-ui) var(--ease-ui);
+}
+.toc-close:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--bg-soft);
+}
+.toc-close:active {
+  transform: scale(0.92);
+}
+.toc-close svg {
+  display: block;
+}
+
+/* 阅读进度：细线随滚动向下填充（竖向），只覆盖目录条目区（从 .toc-list 顶部开始），
+   不再穿过上方「目录」标题左侧（原来 top:0.15rem 会从标题行画起，截图里像多出的竖线）。 */
 .toc-progress {
   position: absolute;
   left: 0;
-  top: 0.15rem;
+  top: 2rem;
   bottom: 0.15rem;
   width: 2px;
   background: var(--rule);
@@ -411,6 +470,12 @@
 }
 /* 按下时轻微内缩：最小的按钮也给一个「收到了」的触觉反馈。
    抬起后 0.15s 回到 1，不保留位移。 */
+.code-copy::after {
+  content: "";
+  position: absolute;
+  /* 视觉框保持 29.6px 不变，可点击区域四周扩 6px 至约 42×42px，减少手机点空 */
+  inset: -0.375rem;
+}
 .code-copy:active {
   transform: scale(0.9);
 }
@@ -521,4 +586,55 @@
   ::view-transition-new(*) {
     animation-duration: 0.15s !important;
   }
+}
+
+/* 代码块折行切换按钮：放在复制按钮左侧（视觉与复制按钮同规格 1.85rem 方钮） */
+.code-wrap-toggle {
+  position: absolute;
+  top: 0.4rem;
+  right: 2.7rem;
+  width: 1.85rem;
+  height: 1.85rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: color var(--dur-ui) var(--ease-ui), border-color var(--dur-ui) var(--ease-ui),
+    background-color var(--dur-ui) var(--ease-ui), transform var(--dur-ui) var(--ease-ui);
+}
+.code-wrap-toggle::after {
+  content: "";
+  position: absolute;
+  inset: -0.375rem;
+}
+.code-wrap-toggle:hover,
+.code-wrap-toggle:focus-visible,
+.code-wrap.is-nowrap .code-wrap-toggle {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--bg-soft);
+}
+.code-wrap.is-nowrap .code-wrap-toggle {
+  background: var(--accent-soft);
+}
+.code-wrap-toggle:active {
+  transform: scale(0.9);
+}
+.code-wrap-toggle svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+  pointer-events: none;
+}
+/* 不换行模式：覆盖 shiki wrap:true 注入的内联 white-space:pre-wrap，保留代码缩进并横向滚动 */
+.code-wrap.is-nowrap pre.astro-code {
+  white-space: pre !important;
+}
+.code-wrap.is-nowrap pre.astro-code code {
+  white-space: pre !important;
 }

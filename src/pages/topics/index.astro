@@ -56,14 +56,17 @@ const jsonLd = {
   <section class="archive reveal" style="padding-top: 0; --reveal-delay: 80ms">
     <ul class="post-list">
       {
-        topics.map((topic) => (
-          <li class="post-row">
+        topics.map((topic, i) => (
+          <li class="post-row" style={`--row-delay: ${i * 45}ms`}>
             <a href={url(`/topics/${topic.meta.slug}/`)}>
-              {/* 第一列放篇数而不是日期：专题不按发布时间排名，
-                  读者判断要不要点进去，靠的是它有多少篇。 */}
-              <span class="post-count">{topic.posts.length} 篇</span>
+              {/* 第一列放目录序号（01/02…）像索引页码；篇数放在标题旁的轻标里，
+                  保持左列对齐干净，不与日期列争语义。 */}
+              <span class="post-index">{String(i + 1).padStart(2, '0')}</span>
               <div>
-                <h2 class="post-row-title">{topic.meta.name}</h2>
+                <div class="post-row-heading">
+                  <h2 class="post-row-title">{topic.meta.name}</h2>
+                  <span class="row-badge">{topic.posts.length} 篇</span>
+                </div>
                 <p>{topic.meta.description}</p>
               </div>
             </a>

@@ -378,3 +378,77 @@ a {
 .back-to-top:active {
   transform: translateY(0) scale(0.94);
 }
+
+/* 正文图可点击放大的提示光标 */
+.prose p > img.lightbox-trigger {
+  cursor: zoom-in;
+}
+
+/* 原生 <dialog> 图片灯箱：暖纸遮罩 + 纸面浮层，0.2s 轻缩放淡入 */
+.img-lightbox {
+  width: fit-content;
+  max-width: min(92vw, 72rem);
+  max-height: 90vh;
+  margin: auto;
+  padding: var(--space-4) var(--space-4) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: var(--shadow-popover);
+}
+.img-lightbox::backdrop {
+  background: var(--scrim);
+  animation: lightbox-fade 0.2s var(--ease-ui);
+}
+.img-lightbox[open] {
+  animation: lightbox-in 0.2s var(--ease-ui);
+}
+.img-lightbox-img {
+  display: block;
+  max-width: min(84vw, 64rem);
+  max-height: 76vh;
+  width: auto;
+  height: auto;
+  margin: 0 auto;
+  border-radius: var(--radius);
+  object-fit: contain;
+}
+.img-lightbox-caption {
+  margin: var(--space-3) 0 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+  text-align: center;
+}
+.img-lightbox-close {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  width: 2rem;
+  height: 2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: color var(--dur-ui) var(--ease-ui), border-color var(--dur-ui) var(--ease-ui);
+}
+.img-lightbox-close:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+@keyframes lightbox-in {
+  from { opacity: 0; transform: scale(0.96) translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes lightbox-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

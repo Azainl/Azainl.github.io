@@ -173,9 +173,12 @@
 
 .not-found-submit {
   flex-shrink: 0;
-  padding: 0.6rem 1.1rem;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.55rem 1.2rem;
   font-family: inherit;
   font-size: var(--text-ui);
+  line-height: 1.5;
   font-weight: 550;
   color: var(--on-accent);
   background: var(--accent);
@@ -267,13 +270,16 @@
 }
 
 .not-found-pages a {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   padding: 0.55rem 1.2rem;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--ink);
+  font-size: var(--text-ui);
   font-weight: 550;
+  line-height: 1.5;
   transition: color var(--dur-ui) var(--ease-ui), border-color var(--dur-ui) var(--ease-ui),
     background-color var(--dur-ui) var(--ease-ui), transform var(--dur-ui) var(--ease-ui);
 }

@@ -65,10 +65,10 @@ const jsonLd = {
 
       <h2>只订一个标签</h2>
       <p>每个标签都是一份独立订阅源，包含该标签下的<strong>全部</strong>文章，而且每篇都是全文。</p>
-      <ul class="feed-list">
+      <ul class="feed-list feed-list-tags">
         {
-          tagFeeds.map((feed) => (
-            <li>
+          tagFeeds.map((feed, i) => (
+            <li style={`--i: ${i}`}>
               <a href={url(feed.href)}>#{feed.name}</a>
               <span class="feed-note">{feed.count} 篇</span>
             </li>

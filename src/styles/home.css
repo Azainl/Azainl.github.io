@@ -583,6 +583,34 @@
    首页/分页页用 h4 与 h3（层级随年份而定），标签详情页用 h2，
    搜索结果是 JS 生成的 h3 —— 三种标签共用一个类名才不会被改标签时漏掉。
    标题用**衬线**：与正文同一族，靠字号与字重区分，而不是靠换字体。 */
+/* 专题/系列总览：序号在左列，标题与「N 篇」轻标同一行 */
+.post-row-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+}
+
+.row-badge {
+  flex: none;
+  padding: 0.08rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-inline);
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
+  color: var(--ink-3);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  transition: color var(--dur-ui) var(--ease-ui), border-color var(--dur-ui) var(--ease-ui);
+}
+
+.post-row > a:hover .row-badge,
+.post-row > a:focus-visible .row-badge {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
 .post-row .post-row-title {
   margin: 0;
   font-family: var(--font-serif);
@@ -716,8 +744,9 @@
 }
 
 .page-number {
-  min-width: 2.15rem;
-  height: 2.15rem;
+  /* 高度与 .page-btn（padding 0.4rem + 13px*1.7 + 2px 边框 ≈ 2.3rem）对齐，避免两侧高中间矮 */
+  min-width: 2.3rem;
+  min-height: 2.3rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;

@@ -220,6 +220,9 @@ function initMobileToc() {
     if (panel.classList.contains('open')) close();
     else open();
   });
+  // 抽屉顶部显式「关闭」按钮：鼠标/触屏直接点按关闭并归还焦点；
+  // tabindex=-1 不插进 Tab 序列（保持目录链接间的首尾循环不被拆散），键盘仍用 Esc。
+  document.getElementById('toc-close')?.addEventListener('click', () => close());
   // backdrop 点击会把 MouseEvent 传给监听器：显式包一层，避免 close(restoreFocus) 被当成 Event。
   backdrop.addEventListener('click', () => close());
   // 选了某条目录就收起，移动端避免停在抽屉里。此时不把焦点抢回 toggle ——

@@ -60,8 +60,9 @@ const jsonLd = {
     </button>
     <p class="page-label">专题</p>
     <h1>{topic.meta.name}</h1>
-    <p>
-      {topic.meta.description} · 共 {topic.posts.length} 篇，跨 {topic.tags.length} 个标签
+    <p>{topic.meta.description}</p>
+    <p class="page-stats">
+      共 {topic.posts.length} 篇<span aria-hidden="true"> · </span>跨 {topic.tags.length} 个标签
     </p>
   </div>
 
