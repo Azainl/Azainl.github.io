@@ -1,0 +1,61 @@
+{
+  "batch": "2026-12-25",
+  "note": "5 篇新文章的题图，均通过 https://picsum.photos/id/<id>/1152/648 下载（项目操作文档推荐的备用图源），作者名取自 https://picsum.photos/id/<id>/info；已用 read_image 逐张核对高清画面内容与 alt 一致。授权遵循 Unsplash License。",
+  "got": [
+    {
+      "file": "camera-parts-36.jpg",
+      "slug": "topics-outlived-its-guard",
+      "picsumId": 36,
+      "author": "Vadim Sherbakov",
+      "page": "https://unsplash.com/photos/osSryggkso4",
+      "license": "Unsplash License",
+      "w": 1152,
+      "h": 648,
+      "alt": "摊开的相机零件按位置排列在桌面上"
+    },
+    {
+      "file": "desk-notebook-8.jpg",
+      "slug": "image-sizes-comment-drift",
+      "picsumId": 8,
+      "author": "Alejandro Escamilla",
+      "page": "https://unsplash.com/photos/xII7efH1G6o",
+      "license": "Unsplash License",
+      "w": 1152,
+      "h": 648,
+      "alt": "木桌上的笔记本电脑与摊开的笔记本"
+    },
+    {
+      "file": "turntable-needle-39.jpg",
+      "slug": "publish-at-midnight-tz-test",
+      "picsumId": 39,
+      "author": "Luke Chesser",
+      "page": "https://unsplash.com/photos/pFqrYbhIAXs",
+      "license": "Unsplash License",
+      "w": 1152,
+      "h": 648,
+      "alt": "黑胶唱机上运转的唱片与唱针"
+    },
+    {
+      "file": "pocket-items-26.jpg",
+      "slug": "search-index-blind-spots",
+      "picsumId": 26,
+      "author": "Vadim Sherbakov",
+      "page": "https://unsplash.com/photos/tCICLJ5ktBE",
+      "license": "Unsplash License",
+      "w": 1152,
+      "h": 648,
+      "alt": "平铺排列在桌面上的随身物品与手表眼镜"
+    },
+    {
+      "file": "desk-topdown-60.jpg",
+      "slug": "powershell-encoding-and-alias",
+      "picsumId": 60,
+      "author": "Vadim Sherbakov",
+      "page": "https://unsplash.com/photos/Hi9GSwWkCJk",
+      "license": "Unsplash License",
+      "w": 1152,
+      "h": 648,
+      "alt": "俯视角度拍摄的显示器、键盘与工作台物品"
+    }
+  ]
+}

@@ -53,4 +53,9 @@ export const OG_SLUGS: string[] = [
   'oldest-tool',
   'title-written-last',
   'short-list',
+  'image-sizes-comment-drift',
+  'powershell-encoding-and-alias',
+  'publish-at-midnight-tz-test',
+  'search-index-blind-spots',
+  'topics-outlived-its-guard',
 ];
