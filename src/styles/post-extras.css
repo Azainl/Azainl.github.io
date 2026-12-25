@@ -344,7 +344,7 @@
        用 transform 位移而不是 transition: top —— 实测 Chrome 对
        position:sticky 元素的 top 变化不做过渡（采样 120ms 已到终态），
        top 是布局属性也触发布局；transform 走合成层、真的能平滑滑上去。 */
-    transition: transform 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
+    transition: transform 0.22s var(--ease-ui);
     /* 与页头同宽、贴左侧：它跟着 .post 的宽度走，不需额外定位 */
     margin: 0 calc(var(--gutter) * -1);
   }
@@ -645,7 +645,7 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(115deg, transparent 25%, rgba(255, 255, 255, 0.35) 50%, transparent 75%);
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.22) 50%, transparent 70%);
   background-size: 240% 100%;
   animation: copy-shine 0.48s var(--ease-ui) both;
   pointer-events: none;

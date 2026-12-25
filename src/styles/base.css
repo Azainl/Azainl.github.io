@@ -479,3 +479,21 @@ a {
   stroke-dasharray: 100;
   stroke-dashoffset: 100;
 }
+
+/* FLIP 模式下禁用居中弹入关键帧，改由 JS Web Animations 做精确位置映射；原图暂时隐去 */
+.img-lightbox.is-flip[open] {
+  animation: lightbox-fade 0.2s var(--ease-ui);
+}
+.img-lightbox.is-closing {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  pointer-events: none;
+}
+.img-lightbox.is-closing::backdrop {
+  animation: backdrop-out 0.22s var(--ease-ui) both;
+}
+.prose img.lightbox-trigger.is-lightboxed {
+  opacity: 0.12;
+  transition: opacity 0.24s var(--ease-ui);
+}

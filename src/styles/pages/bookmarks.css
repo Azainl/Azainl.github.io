@@ -69,13 +69,12 @@
   transform: translateY(1px) scale(0.96);
 }
 
-/* 落签微动效：缎带从上往下轻轻一沉、再轻轻回弹落位（模拟把书签推进书页） */
+/* 落签微动效：缎带自上而下轻轻落入纸页，阻尼式缓收、无弹簧过冲 */
 .bookmark-toggle.bookmark-drop .bookmark-ribbon {
-  animation: bookmark-drop 0.42s cubic-bezier(0.22, 1.4, 0.36, 1);
+  animation: bookmark-drop 0.36s cubic-bezier(0.22, 1, 0.36, 1);
 }
 @keyframes bookmark-drop {
-  0% { transform: translateY(-7px) scale(0.9); opacity: 0.4; }
-  60% { transform: translateY(2px) scale(1.04); opacity: 1; }
+  0% { transform: translateY(-6px) scaleY(0.92); opacity: 0.5; }
   100% { transform: none; opacity: 1; }
 }
 

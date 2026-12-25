@@ -71,8 +71,49 @@ function syncThemeColor(): void {
 let themeSwitchTimer: number | undefined;
 let iconAnimTimer: number | undefined;
 
-function applyTheme(pref: ThemePref, persist = true): void {
+function applyTheme(pref: ThemePref, persist = true, origin?: { x: number; y: number }): void {
   const root = document.documentElement;
+  // 用户点击主题按钮时：用原生 View Transition 从按钮位置做圆形揭示（新主题如墨晕开）。
+  // 仅按钮点击提供 origin，自动跟随系统不启用；开启 reduced-motion 或不支持时走普通过渡。
+  const doc = document as Document & {
+    startViewTransition?: (cb: () => void) => { finished: Promise<void> };
+  };
+  const canCircular =
+    origin &&
+    typeof doc.startViewTransition === 'function' &&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (canCircular && origin) {
+    const maxR = Math.hypot(
+      Math.max(origin.x, window.innerWidth - origin.x),
+      Math.max(origin.y, window.innerHeight - origin.y),
+    );
+    const inner = () => {
+      root.classList.remove('theme-switching');
+      root.dataset.theme = pref;
+      if (persist) localStorage.setItem('theme', pref);
+      root.classList.toggle('dark', pref === 'dark');
+      syncToggleLabel(pref);
+      syncThemeColor();
+    };
+    root.style.setProperty('--theme-origin-x', origin.x + 'px');
+    root.style.setProperty('--theme-origin-y', origin.y + 'px');
+    root.style.setProperty('--theme-radius', Math.ceil(maxR) + 'px');
+    const vt = doc.startViewTransition!(inner);
+    root.classList.add('theme-vt-active');
+    void vt.finished.finally(() => {
+      root.classList.remove('theme-vt-active');
+    });
+    // 图标切换保留轻旋反馈
+    const tg = document.getElementById('theme-toggle');
+    if (tg) {
+      tg.classList.remove('icon-animate');
+      void tg.offsetWidth;
+      tg.classList.add('icon-animate');
+      window.clearTimeout(iconAnimTimer);
+      iconAnimTimer = window.setTimeout(() => tg.classList.remove('icon-animate'), 320);
+    }
+    return;
+  }
   // 先挂上过渡类再改主题，让颜色变化在同一帧开始过渡
   root.classList.add('theme-switching');
   root.dataset.theme = pref;
@@ -113,9 +154,8 @@ export function initTheme() {
   syncThemeColor();
 
   toggle.addEventListener('click', () => {
-    // 翻的是「当前实际显示的那个」，不是存过的值——首次点击时还没有
-    // 存过值，但用户看到的是系统给的那个，点一下就该翻过去。
-    applyTheme(currentPref() === 'dark' ? 'light' : 'dark');
+    const r = toggle.getBoundingClientRect();
+    applyTheme(currentPref() === 'dark' ? 'light' : 'dark', true, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
   });
 
   if (!systemBound) {

@@ -32,7 +32,7 @@
      只动 transform —— 不改 --header-h 与布局占位：toc 抽屉、锚点偏移
      都按 header-h 定位，动布局会连累它们。
      100% 是页头自身高度（61px），收起后完全让出视口顶。 */
-  transition: transform 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 
@@ -333,8 +333,9 @@
 
 .header-search-input:focus {
   outline: none;
-  /* 焦点反馈 = 宽度延展 + 四边描边点亮 + 光晕 */
-  width: var(--search-w);
+  /* 焦点反馈 = 边框点亮 + 柔和外环光晕。宽度保持 calc(--search-w/2) 不变，
+     不挤压左侧导航；完整宽度交给下方绝对定位的下拉面板承担。 */
+  width: calc(var(--search-w) / 2);
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
@@ -376,7 +377,7 @@
   /* 入场：从触发点向上方展开。0.18s 用交互令牌的缓动，
      比原来的 0.16s ease 稍长一点点 —— 因加了轻微的 -6px 位移，
      太短会让位移看不清；同时首帧即响应（--ease-ui 起步快）。 */
-  animation: pop-in 0.18s var(--ease-ui) both;
+  animation: pop-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* 退场：关闭时 JS 在移除 .open 的同一帧加上 .closing，
@@ -563,7 +564,7 @@
 @keyframes pop-in {
   from {
     opacity: 0;
-    transform: translateY(-6px) scale(0.97);
+    transform: translateY(-4px) scale(0.99);
   }
   to {
     opacity: 1;
@@ -581,7 +582,7 @@
   }
   to {
     opacity: 0;
-    transform: translateY(-4px) scale(0.97);
+    transform: translateY(-2px) scale(0.99);
   }
 }
 
