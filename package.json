@@ -11,7 +11,7 @@
     "check:content": "node --experimental-strip-types scripts/check-content.ts",
     "check:style": "node scripts/check-style.mjs",
     "typecheck": "tsc --noEmit",
-    "test:unit": "node --experimental-strip-types --test src/utils/release.test.ts src/scripts/theme-pref.test.ts scripts/checks/external-links.test.mjs",
+    "test:unit": "node --experimental-strip-types --test src/utils/release.test.ts src/utils/search-index.test.ts src/scripts/theme-pref.test.ts scripts/checks/external-links.test.mjs",
     "og": "node scripts/generate-og.mjs",
     "check:skills": "node scripts/link-skills.mjs --check",
     "link:skills": "node scripts/link-skills.mjs",

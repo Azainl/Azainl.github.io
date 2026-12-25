@@ -105,10 +105,10 @@ vercel --prod
 ## 质量门禁
 
 ```bash
-npm run check:content # 内容字段、标签、系列、图片与 OG 图完整性（约 0.3s）
+npm run check:content # 内容字段、标签、系列、专题（缺篇/草稿/重复/太薄）、图片与 OG 图完整性（约 0.4s）
 npm run check:style   # 编码规范（LF、末尾换行、行末空白、Tab 缩进）
 npm run typecheck     # tsc 类型检查
-npm run test:unit     # node:test 单元测试（发布时间语义、主题偏好、外链检查）
+npm run test:unit     # node:test 单元测试（发布时间语义、搜索索引清洗、主题偏好、外链检查）
 npm run build         # 构建 88 个页面（51 篇文章 + 列表/归档/标签/系列/专题/订阅/搜索/书签夹等）
 ```
 

@@ -10,8 +10,8 @@
  * 一个专题可以把「工具」「阅读」「思考」里的文章挑出来排成一条线，而任何单个标签页都做不到。
  *
  * 新增专题：在 TOPICS 里加一项，posts 写**文章 id**（= src/content/posts 下的文件名去掉 .md）。
- * 指向不存在或还没发布的 id、同一篇重复出现、或跨不到 3 个标签，都会让 `npm run check` 报错
- * （校验逻辑在 scripts/checks/content.mjs 的 T-41 段独立实现）。
+ * 指向不存在、草稿或未来文章的 id、同一篇重复出现、不满足“跨 3 个标签或满 6 篇”，
+ * 都会让 `npm run check:content` 报错（校验逻辑在 scripts/check-content.ts 的专题对拍段独立实现）。
  */
 export interface TopicMeta {
   /** 展示名 */

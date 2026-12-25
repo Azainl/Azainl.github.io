@@ -7,9 +7,9 @@ import { TOPICS, type TopicMeta } from '../data/topics';
  * 和 series 一样分两层：`src/data/topics.ts` 描述**意图**（我想让读者怎么读），
  * 这里把意图**兑现成文章对象**（保持 meta.posts 的人工编排顺序，不按日期重排）。
  *
- * 缺篇 / 重复 / 太薄的健康度校验不在本模块：由 `scripts/checks/content.mjs` 的
- * T-41 段用独立口径（直接读 topics.ts 与 frontmatter）对拍拦截，避免源码写错时
- * 测试跟着一起错。
+ * 缺篇 / 草稿或未来文章 / 重复 / 太薄的健康度校验不在本模块：由 `scripts/check-content.ts`
+ * 的专题对拍段直接读取 `TOPICS` 与文章 frontmatter 在构建前拦截（`npm run check:content`），
+ * 避免页面渲染层的容错逻辑把坏 id 静默吞掉。
  */
 
 export interface ResolvedTopic {

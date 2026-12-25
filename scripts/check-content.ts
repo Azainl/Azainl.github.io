@@ -3,6 +3,8 @@ import { basename, dirname, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SERIES } from '../src/data/series.ts';
 import { TAGS } from '../src/data/tags.ts';
+import { TOPICS } from '../src/data/topics.ts';
+import { isReleased } from '../src/utils/release.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const POSTS_DIR = resolve(ROOT, 'src/content/posts');
@@ -201,6 +203,72 @@ for (const [name, members] of seriesMembers) {
       members[0].file,
       `系列「${name}」的 seriesOrder 应从 1 连续排到 ${orders.length}，实际为 ${orders.join(',')}`,
     );
+  }
+}
+
+
+// 专题（TOPICS）跨文件一致性校验：不依赖浏览器套件，纯数据对拍（替代已移除的 T-41）。
+interface TopicCheckItem {
+  slug: string;
+  draft: boolean;
+  date: string;
+  tags: string[];
+}
+
+const topicCandidates = new Map<string, TopicCheckItem>();
+for (const file of files) {
+  const id = file.slice(0, -extname(file).length);
+  const fm = parsePost(resolve(POSTS_DIR, file)).frontmatter;
+  const rawDate = field(fm, 'date') ?? '';
+  topicCandidates.set(id, {
+    slug: id,
+    draft: (field(fm, 'draft') ?? '').toLowerCase() === 'true',
+    date: rawDate,
+    tags: tagsOf(fm),
+  });
+}
+
+const seenTopicSlugs = new Set<string>();
+const now = new Date();
+for (const topic of TOPICS) {
+  const label = `topics.ts（专题「${topic.name}」/${topic.slug}）`;
+  if (seenTopicSlugs.has(topic.slug)) {
+    pushIssue(issues, label, `专题 slug「${topic.slug}」与其他专题重复`);
+  }
+  seenTopicSlugs.add(topic.slug);
+
+  const seenIds = new Set<string>();
+  const memberTags = new Set<string>();
+  let publishedCount = 0;
+
+  for (const id of topic.posts) {
+    if (seenIds.has(id)) {
+      pushIssue(issues, label, `专题内重复引用文章 id「${id}」`);
+      continue;
+    }
+    seenIds.add(id);
+
+    const item = topicCandidates.get(id);
+    if (!item) {
+      pushIssue(issues, label, `引用了不存在的文章 id「${id}」（检查文件名是否与 posts 列表一致）`);
+      continue;
+    }
+    if (item.draft) {
+      pushIssue(issues, label, `引用了草稿文章「${id}」（draft: true 不会出现在线上专题页）`);
+    }
+    const pubDate = new Date(item.date);
+    if (item.draft || (Number.isNaN(pubDate.getTime()) ? false : !isReleased(pubDate, now))) {
+      continue;
+    }
+    publishedCount += 1;
+    for (const tag of item.tags) memberTags.add(tag);
+  }
+
+  if (publishedCount === 0) {
+    pushIssue(issues, label, `专题没有任何可发布的文章，线上会被静默隐藏`);
+  }
+  if (memberTags.size < 3 && publishedCount < 6) {
+    pushIssue(issues, label, `专题太薄：线上可展示 ${publishedCount} 篇、跨 ${memberTags.size} 个标签，需满足「跨 3 个标签或满 6 篇」`);
   }
 }
 

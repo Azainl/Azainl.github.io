@@ -200,9 +200,10 @@ export default defineConfig({
     defaultStrategy: 'viewport',
   },
   image: {
-    // 正文图最大显示宽度是 36rem = 576px（见 pages.css 的 .prose img），
+    // 正文图最大显示宽度由 `.prose` 的 `max-width: var(--measure)`（34rem = 544px）决定，
     // 而原图是 1152px —— 1x 屏白下了一倍的字节。constrained 会按布局生成
-    // srcset/sizes，让不同 DPR 与视口各取所需；responsiveStyles 注入配套 CSS。
+    // srcset/sizes（再由 plugins/markdown-image-sizes.mjs 覆写为 34rem 口径），
+    // 让不同 DPR 与视口各取所需；responsiveStyles 注入配套 CSS。
     layout: 'constrained',
     responsiveStyles: true,
     // ⚠️ 这个配置块里**没有**输出格式的开关：格式由每个调用点决定（getImage 的

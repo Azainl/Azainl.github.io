@@ -5,6 +5,7 @@ date: 2026-08-18
 tags: ["终端", "效率"]
 series: "工具的手感"
 seriesOrder: 3
+updated: 2026-12-25
 ---
 
 很多人的终端配置很豪华，但也有人跟我一样，只想让每天敲几百次的几个操作更省事。别名和简单函数就够了。
@@ -15,16 +16,26 @@ seriesOrder: 3
 
 ```powershell
 Set-Alias ll  Get-ChildItem
-Set-Alias gs  git status
-Set-Alias ga  git add
-Set-Alias gc  git commit
+Set-Alias ..  Set-Location ..
 ```
 
-别名记不住也是一种浪费，宁可少而精。
+`Set-Alias` 的值只能是**单个命令名**，不能带参数，也不能是 `git status` 这种带空格的命令行——写 `Set-Alias gs git status` 会报“找不到接受自变量的位置参数”，加引号后调用也会报“术语不被识别”。多词命令一律放到下面的函数里写。
 
-## 写成一个函数而非多行命令
+## 带参数的命令用函数而非别名
 
-当一件事需要两条以上命令组合，就封装成一个函数，放进 profile：
+像 `git status`、`git add`、`git commit` 这种多词命令，用函数包一层，并用 `@args` 把后面的参数原样转发：
+
+```powershell
+function gs { git status @args }
+function ga { git add @args }
+function gc { git commit @args }
+```
+
+这样敲 `gs -sb` 就会执行 `git status -sb`，既省字又不会卡住参数。
+
+## 多条命令组合写成函数
+
+当一件事需要两条以上命令组合，同样封装成一个函数，放进 profile：
 
 ```powershell
 function Find-PortProcess($port) {
@@ -39,7 +50,7 @@ function Find-PortProcess($port) {
 
 > 别名省的是每次敲击，函数省的是每次回忆。
 
-别名的收益是"打字变短"，函数的收益是"不用记命令怎么写"——后者通常更值钱。
+别名的收益是“打字变短”，只适合单命令；函数的收益是“省掉整段记忆，还能接参数”——绝大多数高频操作都属于后者。
 
 ## 一条铁律
 

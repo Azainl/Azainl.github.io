@@ -2,6 +2,7 @@
 title: "PowerShell 里的中文乱码与失效别名：两个实测出来的坑"
 description: "Set-Alias 给带空格的命令起别名一运行就报错；Python 输出中文乱码则卡在编码分工上。两组实验把边界测清楚了。"
 date: 2026-12-25
+updated: 2026-12-25
 tags: ["终端", "工具", "效率"]
 draft: false
 ---
@@ -16,7 +17,7 @@ draft: false
 
 ## 一、坑 1：Set-Alias 接不住“带空格的命令”
 
-我之前整理的一篇旧文章《终端里的效率，从少量别名和函数开始》里写了这样两行示例：
+我之前整理的一篇旧文章《终端里的效率，从少量别名和函数开始》里写过这样两行示例（该文已于 2026-12-25 修正为 `function` 写法并加上 `updated` 标记，下块是修正前的原文）：
 
 ```powershell
 Set-Alias gs  git status
