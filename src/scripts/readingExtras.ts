@@ -170,53 +170,7 @@ function initCiteCopy(): void {
   });
 }
 
-
-const FS_KEY = 'shanyue-font-scale';
-const FS_PRESETS: Record<string, { label: string; px: number; value: string }> = {
-  normal: { label: '标准字号', px: 18, value: '18px' },
-  comfortable: { label: '舒适字号', px: 19, value: '19px' },
-  large: { label: '大字字号', px: 20.5, value: '20.5px' },
-};
-
-function applyFontScale(key: string, announceEl: HTMLElement | null, silent = false): void {
-  const preset = FS_PRESETS[key] || FS_PRESETS.normal;
-  // 只作用于正文 .prose 元素本身：不动全局 --text-md 令牌（首页导语也用它），
-  // 也不改根字号（避免影响 rem 版心网格）；换页后新 .prose 在 onPageLoad 重新应用。
-  document.querySelectorAll<HTMLElement>('.prose').forEach((el) => {
-    el.style.fontSize = preset.value;
-  });
-  document.querySelectorAll<HTMLButtonElement>('[data-fs]').forEach((btn) => {
-    btn.setAttribute('aria-pressed', String(btn.dataset.fs === (FS_PRESETS[key] ? key : 'normal')));
-  });
-  if (announceEl && !silent) announceEl.textContent = '正文已切换为' + preset.label;
-}
-
-function initFontScale(): void {
-  const ctl = document.querySelector<HTMLElement>('[data-font-size-ctl]');
-  if (!ctl || ctl.dataset.inited === '1') return;
-  ctl.dataset.inited = '1';
-  const status = document.querySelector<HTMLElement>('[data-fs-status]');
-  let stored = 'normal';
-  try {
-    const saved = localStorage.getItem(FS_KEY) || 'normal';
-    if (FS_PRESETS[saved]) stored = saved;
-  } catch { /* ignore */ }
-  applyFontScale(stored, status, true);
-
-  ctl.querySelectorAll<HTMLButtonElement>('[data-fs]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const key = btn.dataset.fs || 'normal';
-      try { localStorage.setItem(FS_KEY, key); } catch { /* ignore */ }
-      applyFontScale(key, status);
-      ctl.classList.remove('fs-tick');
-      void ctl.offsetWidth;
-      ctl.classList.add('fs-tick');
-    });
-  });
-}
-
 onPageLoad(() => {
   initReadingResume();
   initCiteCopy();
-  initFontScale();
 });

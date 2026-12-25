@@ -148,7 +148,6 @@ const jsonLd = {
           </span>
         </div>
       </div>
-      <div class="post-meta-row">
       <p class="post-meta">
         <time datetime={post.data.date.toISOString()}>
           {formatDate(post.data.date)}
@@ -169,14 +168,6 @@ const jsonLd = {
           )
         }
       </p>
-      <div class="font-size-ctl" role="group" aria-label="正文字号调节" data-font-size-ctl>
-        <span class="fs-label" aria-hidden="true">Aa</span>
-        <button type="button" class="fs-btn" data-fs="normal" aria-pressed="true" aria-label="标准字号">标准</button>
-        <button type="button" class="fs-btn" data-fs="comfortable" aria-pressed="false" aria-label="舒适字号">舒适</button>
-        <button type="button" class="fs-btn" data-fs="large" aria-pressed="false" aria-label="大字字号">大字</button>
-      </div>
-      </div>
-      <span class="sr-only" role="status" aria-live="polite" data-fs-status></span>
       {/* 系列条：非系列文章整块不渲染（series 为 null）。放在标题之前，
           让读者在进入正文前就知道"这是系列第几篇"，而不是读到底部才发现。 */}
       {

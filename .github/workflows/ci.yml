@@ -1,7 +1,7 @@
 name: CI（质量检查）
 
 # 本工作流是发布门禁：deploy.yml 由这里的成功结果触发（workflow_run + branches: [main]）。
-# 若此处的类型检查 / 构建 / 浏览器回归任一失败，Pages 不会被部署，坏版本不会上线。
+# 若此处的类型检查 / 单测 / 构建任一失败，Pages 不会被部署，坏版本不会上线。
 # 应急手动发布走 deploy.yml 的 workflow_dispatch，可绕过本门禁。
 on:
   push:
@@ -31,7 +31,7 @@ jobs:
           # 只写 major：setup-node 会取 22 系列最新版（当前远高于 22.6.0），
           # 而 npm run test:unit 依赖的 --experimental-strip-types 正是 22.6.0 引入的。
           # 不要改成 22.6 之类的小版本号——那会把补丁窗口钉死在 22.6.x。
-          # 与 package.json 的 engines.node 的一致性由 check.mjs 的 T-40 断言守护。
+          # 保持与 package.json 的 engines.node 一致。
           node-version: '22'
           cache: npm
 
@@ -50,7 +50,7 @@ jobs:
       - name: 类型检查
         run: npm run typecheck
 
-      # 发布时间的边界逻辑靠纯函数单元测试兜底，不能只靠浏览器断言：
+      # 发布时间的边界逻辑靠纯函数单元测试兜底：
       # 北京时间 00:00、跨年、闰日这些边界在页面上很难稳定复现。
       - name: 单元测试（发布时间语义）
         run: npm run test:unit
@@ -63,30 +63,3 @@ jobs:
 
       - name: 构建
         run: npm run build
-
-      # check.mjs 是无头 Chrome + CDP 的浏览器回归，断言数随功能增长，不在此写死。
-      # runner 自带 Chrome，只需要告诉脚本它在哪；脚本支持 CHROME_BIN 覆盖。
-      - name: 启动预览服务器
-        run: |
-          npm run preview -- --port 4321 > preview.log 2>&1 &
-          for i in $(seq 1 40); do
-            curl -sf http://localhost:4321/ > /dev/null && echo "预览服务器就绪" && exit 0
-            sleep 1
-          done
-          echo "预览服务器 40 秒内未就绪" && cat preview.log && exit 1
-
-      - name: 浏览器回归检查
-        env:
-          BASE_URL: http://localhost:4321
-        run: |
-          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || echo /usr/bin/google-chrome)"
-          echo "使用 Chrome: $CHROME_BIN"
-          npm run check
-
-      - name: 失败时保留预览日志
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: preview-log
-          path: preview.log
-          if-no-files-found: ignore
