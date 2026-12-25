@@ -776,3 +776,96 @@
   border-color: var(--accent);
   color: var(--on-accent);
 }
+
+/* 磁吸标签：外部位移由 JS 写 CSS 独立属性 translate（不与 CSS transform 冲突），回位用缓出 */
+.tag-magnet {
+  transition: translate 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color var(--dur-ui) var(--ease-ui),
+    background-color var(--dur-ui) var(--ease-ui), color var(--dur-ui) var(--ease-ui);
+}
+.tag-magnet:hover {
+  box-shadow: 0 2px 8px rgba(62, 44, 28, 0.06);
+}
+
+.page-number[aria-current="page"] {
+  animation: page-number-settle 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes page-number-settle {
+  0% { transform: scale(0.88); }
+  100% { transform: scale(1); }
+}
+
+/* ---- 系列详情阅读轨道：序号化作时间线节点，左侧细线串起阅读顺序 ---- */
+.series-track {
+  position: relative;
+}
+.series-track::before {
+  content: "";
+  position: absolute;
+  left: 3rem;
+  top: 2.1rem;
+  bottom: 2.1rem;
+  width: 1px;
+  background: var(--line-strong);
+  opacity: 0.55;
+  pointer-events: none;
+}
+.series-track .post-row > a {
+  position: relative;
+}
+.series-track .post-row time,
+.series-track .post-row .post-index {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+  transition: background-color var(--dur-ui) var(--ease-ui), color var(--dur-ui) var(--ease-ui),
+    border-color var(--dur-ui) var(--ease-ui), transform 0.2s var(--ease-ui);
+}
+.series-track .post-row > a:hover time,
+.series-track .post-row > a:focus-visible time,
+.series-track .post-row > a:hover .post-index,
+.series-track .post-row > a:focus-visible .post-index {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  transform: scale(1.08);
+}
+@media (max-width: 640px) {
+  .series-track::before {
+    display: none;
+  }
+}
+
+/* 列表标题「铅笔划线」：悬停/聚焦时一道浅朱砂细线从左向右轻轻划过标题下方 */
+.post-row .post-row-title {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+}
+.post-row .post-row-title::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.12em;
+  height: 1px;
+  background: linear-gradient(to right, var(--accent), color-mix(in srgb, var(--accent) 35%, transparent));
+  transform: scaleX(0);
+  transform-origin: left center;
+  opacity: 0.75;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.post-row > a:hover .post-row-title::after,
+.post-row > a:focus-visible .post-row-title::after {
+  transform: scaleX(1);
+}

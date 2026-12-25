@@ -86,6 +86,7 @@
   position: fixed;
   inset: 0;
   background: var(--scrim);
+  /* 抽屉打开时背景正文微虚化 2px，强化浮层纵深 */
   z-index: 30;
   /* 遮罩跟抽屉一起淡入：抽屉 0.24s 滑出，遮罩若瞬间变暗，两个动作不同步。
      用 animation（不是 transition）—— backdrop 的显隐由 hidden 属性驱动，
@@ -653,4 +654,46 @@
 @keyframes copy-shine {
   from { background-position: 120% 0; opacity: 1; }
   to { background-position: -120% 0; opacity: 0; }
+}
+
+/* 不换行代码块右侧边缘渐隐：提示「右侧还有更多代码」，滚到底自动消失 */
+.code-wrap.has-more-right::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 2.5rem;
+  border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+  background: linear-gradient(to right, transparent, var(--code-bg) 88%);
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.2s var(--ease-ui);
+}
+.code-wrap::after {
+  opacity: 0;
+}
+/* 隐藏横向滚动条视觉噪音，保留触控板/触屏/Shift+滚轮滑动 */
+.code-wrap.is-nowrap pre.astro-code {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+@media (min-width: 1080px) {
+  .toc-backdrop {
+    display: none !important;
+  }
+}
+.toc-backdrop {
+  backdrop-filter: blur(2px);
+}
+
+/* 复制成功对勾一笔画出（pathLength=1 归一化描边） */
+.code-copy.copied .check-path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: check-draw 0.28s cubic-bezier(0.22, 1, 0.36, 1) 0.03s forwards;
+}
+@keyframes check-draw {
+  to { stroke-dashoffset: 0; }
 }

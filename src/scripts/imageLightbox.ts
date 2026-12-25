@@ -11,6 +11,8 @@ let dialog: HTMLDialogElement | null = null;
 let lastTrigger: HTMLImageElement | null = null;
 let lastRect: DOMRect | null = null;
 let animating = false;
+let galleryList: HTMLImageElement[] = [];
+let galleryIdx = 0;
 
 function reducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -46,9 +48,31 @@ function ensureDialog(): HTMLDialogElement {
   const caption = document.createElement('p');
   caption.className = 'img-lightbox-caption';
 
-  el.append(closeBtn, img, caption);
+  const nav = document.createElement('div');
+  nav.className = 'img-lightbox-nav';
+  const prevBtn = document.createElement('button');
+  prevBtn.type = 'button';
+  prevBtn.className = 'img-lightbox-nav-btn';
+  prevBtn.setAttribute('aria-label', '上一张图片');
+  prevBtn.textContent = '←';
+  prevBtn.addEventListener('click', () => stepGallery(-1));
+  const count = document.createElement('span');
+  count.className = 'img-lightbox-count';
+  const nextBtn = document.createElement('button');
+  nextBtn.type = 'button';
+  nextBtn.className = 'img-lightbox-nav-btn';
+  nextBtn.setAttribute('aria-label', '下一张图片');
+  nextBtn.textContent = '→';
+  nextBtn.addEventListener('click', () => stepGallery(1));
+  nav.append(prevBtn, count, nextBtn);
+
+  el.append(closeBtn, img, caption, nav);
   el.addEventListener('click', (e) => {
     if (e.target === el) closeWithFlip();
+  });
+  el.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') { e.preventDefault(); stepGallery(1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); stepGallery(-1); }
   });
   // 原生 Esc 触发 cancel 事件：拦截默认关闭，走我们的缩放收回动画
   el.addEventListener('cancel', (e) => {
@@ -65,6 +89,49 @@ function ensureDialog(): HTMLDialogElement {
   document.body.appendChild(el);
   dialog = el;
   return el;
+}
+
+
+function renderFromSource(targetImg: HTMLImageElement): void {
+  if (!dialog) return;
+  const big = dialog.querySelector<HTMLImageElement>('.img-lightbox-img')!;
+  const cap = dialog.querySelector<HTMLElement>('.img-lightbox-caption')!;
+  big.src = targetImg.currentSrc || targetImg.src;
+  big.alt = targetImg.alt || '';
+  const next = targetImg.closest('p')?.nextElementSibling;
+  const note = next && next.tagName === 'P' && next.querySelector('em') ? next.textContent?.trim() ?? '' : '';
+  cap.textContent = note || targetImg.alt || '';
+  cap.hidden = !cap.textContent;
+
+  lastTrigger?.classList.remove('is-lightboxed');
+  lastTrigger = targetImg;
+  lastRect = targetImg.getBoundingClientRect();
+  lastTrigger.classList.add('is-lightboxed');
+
+  const nav = dialog.querySelector<HTMLElement>('.img-lightbox-nav');
+  const count = dialog.querySelector<HTMLElement>('.img-lightbox-count');
+  if (nav) nav.hidden = galleryList.length <= 1;
+  if (count) count.textContent = `${galleryIdx + 1} / ${galleryList.length}`;
+}
+
+function stepGallery(delta: number): void {
+  if (!dialog || !dialog.open || galleryList.length <= 1 || animating) return;
+  galleryIdx = (galleryIdx + delta + galleryList.length) % galleryList.length;
+  const big = dialog.querySelector<HTMLImageElement>('.img-lightbox-img')!;
+  const nextSrcImg = galleryList[galleryIdx];
+  const swap = () => {
+    renderFromSource(nextSrcImg);
+    big.style.opacity = '1';
+  };
+  if (reducedMotion() || typeof big.animate !== 'function') {
+    swap();
+    return;
+  }
+  const fadeOut = big.animate([{ opacity: 1 }, { opacity: 0.15 }], { duration: 100, easing: 'ease-out' });
+  fadeOut.onfinish = () => {
+    swap();
+    big.animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: 200, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+  };
 }
 
 function closeWithFlip(): void {
@@ -104,16 +171,11 @@ function initImageLightbox(): void {
       const dlg = ensureDialog();
       const big = dlg.querySelector<HTMLImageElement>('.img-lightbox-img')!;
       const cap = dlg.querySelector<HTMLElement>('.img-lightbox-caption')!;
+      galleryList = [...document.querySelectorAll<HTMLImageElement>('.prose p > img')];
+      galleryIdx = Math.max(0, galleryList.indexOf(img));
       // 记录点击瞬间原图在视口中的位置（FLIP 的 First）
       lastRect = img.getBoundingClientRect();
-      big.src = img.currentSrc || img.src;
-      big.alt = img.alt || '';
-      const next = img.closest('p')?.nextElementSibling;
-      const note = next && next.tagName === 'P' && next.querySelector('em') ? next.textContent?.trim() ?? '' : '';
-      cap.textContent = note || img.alt || '';
-      cap.hidden = !cap.textContent;
-      lastTrigger = img;
-
+      renderFromSource(img);
       if (!dlg.open) dlg.showModal();
       // FLIP 需要等大图排版稳定后量 Last 位置
       requestAnimationFrame(() => {

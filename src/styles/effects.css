@@ -236,34 +236,6 @@ html[data-astro-transition='back']::view-transition-new(root) {
    具名层会立刻弹回未动画状态，实测位移峰值从 -22 变成 -21.674，
    断言「标题文字与页面同向同量」随即失败（CI 上正是这样先暴露的）。
    补上后这些通配规则自给自足，不再依赖被删掉的那块生成 CSS。 */
-html[data-astro-transition='forward']::view-transition-old(*) {
-  animation-name: vt-out-forward;
-  animation-duration: var(--vt-out-dur);
-  animation-timing-function: var(--vt-out-ease);
-  animation-fill-mode: both;
-}
-
-html[data-astro-transition='forward']::view-transition-new(*) {
-  animation-name: vt-in-forward;
-  animation-duration: var(--vt-in-dur);
-  animation-timing-function: var(--vt-in-ease);
-  animation-fill-mode: both;
-}
-
-html[data-astro-transition='back']::view-transition-old(*) {
-  animation-name: vt-out-back;
-  animation-duration: var(--vt-out-dur);
-  animation-timing-function: var(--vt-out-ease);
-  animation-fill-mode: both;
-}
-
-html[data-astro-transition='back']::view-transition-new(*) {
-  animation-name: vt-in-back;
-  animation-duration: var(--vt-in-dur);
-  animation-timing-function: var(--vt-in-ease);
-  animation-fill-mode: both;
-}
-
 /* 翻页语义优先于 history 方向：
    点「← 上一页」在浏览器历史里是一次**前进**导航，Astro 会标成
    forward；但从翻页语义上它必须与「下一页」互为镜像。所以
@@ -277,18 +249,6 @@ html[data-vt-back]::view-transition-old(root) {
 }
 
 html[data-vt-back]::view-transition-new(root) {
-  animation-name: vt-in-back;
-  animation-duration: var(--vt-in-dur);
-  animation-timing-function: var(--vt-in-ease);
-}
-
-html[data-vt-back]::view-transition-old(*) {
-  animation-name: vt-out-back;
-  animation-duration: var(--vt-out-dur);
-  animation-timing-function: var(--vt-out-ease);
-}
-
-html[data-vt-back]::view-transition-new(*) {
   animation-name: vt-in-back;
   animation-duration: var(--vt-in-dur);
   animation-timing-function: var(--vt-in-ease);
@@ -311,11 +271,7 @@ html[data-vt-back]::view-transition-new(*) {
    交还给用户代理的值（即内建 morph），同时保留 T-19 省下的 CSS。
    注意 ::view-transition-group(site-header/footer) 的特异性更高，
    其 animation: none 不受影响，页头页脚仍不参与位移。 */
-::view-transition-group(*) {
-  animation-name: revert;
-  animation-duration: var(--vt-in-dur);
-  animation-timing-function: var(--vt-in-ease);
-}
+
 
 /* ============================================================
    页头 / 页脚：独立成层，不进 root 快照
@@ -378,5 +334,41 @@ html.theme-vt-active::view-transition-new(root) {
   }
   to {
     clip-path: circle(var(--theme-radius, 2000px) at var(--theme-origin-x, 90%) var(--theme-origin-y, 32px));
+  }
+}
+
+/* ============================================================
+   系统「减少动态效果」（prefers-reduced-motion: reduce）全站兜底
+   ------------------------------------------------------------
+   放在所有动画定义之后，一次性关掉非必要的入场/装饰位移与关键帧：
+   - JS 侧已判断的 FLIP、圆形主题切换本就跳过动画；
+   - CSS 侧的对焦显影、落签、页码缩放、书签垂落、光带等关键帧在此直接关闭，
+     元素直接呈现终态（opacity:1、transform:none），绝不因关动画而隐藏内容。
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .js .reveal,
+  .reveal,
+  .reveal.is-visible {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  /* 具名标题跨页过渡也退化为直接切换，不做长距离飞行 */
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
   }
 }

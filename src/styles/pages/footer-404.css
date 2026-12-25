@@ -368,3 +368,38 @@
     transform: none;
   }
 }
+
+.footer-shortcuts-btn {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--ink-3);
+  font: inherit;
+  cursor: pointer;
+  transition: color var(--dur-ui) var(--ease-ui);
+}
+.footer-shortcuts-btn:hover,
+.footer-shortcuts-btn:focus-visible {
+  color: var(--accent);
+}
+
+/* 页脚快捷键入口：带一枚极小的 ? 键帽，一看就知道能按 ? 打开 */
+.footer-shortcuts-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.footer-shortcuts-btn kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.2em;
+  height: 1.35em;
+  padding: 0 0.2em;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  line-height: 1;
+  color: var(--ink-3);
+}

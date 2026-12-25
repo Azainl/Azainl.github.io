@@ -919,7 +919,7 @@
 }
 
 /* 标题对焦显影：首屏像镜头拉焦一样从微虚到清晰（一次性，结束不留 filter） */
-.post-title {
+html:not([data-vt-navigated]) .post-title {
   animation: title-focus-in 0.56s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 @keyframes title-focus-in {
@@ -933,4 +933,32 @@
     filter: blur(0);
     transform: none;
   }
+}
+
+/* 上下篇卡片「书脊顶线」：左侧「更新的文章」从右往左展开（往回翻），
+   右侧「更早的文章」从左往右展开（往后翻），与卡片悬停位移方向同构 */
+.post-nav-link {
+  position: relative;
+  overflow: hidden;
+}
+.post-nav-link::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.post-nav-link.newer::before {
+  transform-origin: right center;
+}
+.post-nav-link.older::before {
+  transform-origin: left center;
+}
+.post-nav-link:hover::before,
+.post-nav-link:focus-visible::before {
+  transform: scaleX(1);
 }

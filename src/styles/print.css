@@ -117,6 +117,33 @@
     padding-top: 1rem;
   }
 
+  /* 引用本文卡片在纸上呈现为干净的文献脚注：去外框底色、保留标题与标准引文 */
+  .cite-block {
+    padding: 0.4rem 0 0;
+    border: none;
+    background: transparent;
+  }
+
+  .cite-title {
+    font-size: 9pt;
+    letter-spacing: 0.06em;
+  }
+
+  .cite-text {
+    font-size: 9.5pt;
+  }
+
+  /* 引文便签在纸上用细竖线区分即可，省掉整片灰色底块 */
+  .prose blockquote {
+    background: transparent;
+    border-left: 2px solid var(--accent);
+    border-radius: 0;
+  }
+
+  .prose blockquote::before {
+    display: none;
+  }
+
   .post-footer .post-revision {
     font-size: 10pt;
   }

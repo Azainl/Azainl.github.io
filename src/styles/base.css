@@ -350,6 +350,7 @@ a {
     border-color var(--dur-ui) var(--ease-ui), background-color var(--dur-ui) var(--ease-ui);
 }
 .back-to-top.visible {
+  /* 墨晕环不占视觉常态，仅点击瞬间播放 */
   opacity: 1;
   visibility: visible;
   transform: translateY(0);
@@ -478,6 +479,8 @@ a {
   stroke-linecap: round;
   stroke-dasharray: 100;
   stroke-dashoffset: 100;
+  /* 滚轮分段滚动时进度弧线顺滑追帧而非一格格跳 */
+  transition: stroke-dashoffset 0.14s linear;
 }
 
 /* FLIP 模式下禁用居中弹入关键帧，改由 JS Web Animations 做精确位置映射；原图暂时隐去 */
@@ -496,4 +499,97 @@ a {
 .prose img.lightbox-trigger.is-lightboxed {
   opacity: 0.12;
   transition: opacity 0.24s var(--ease-ui);
+}
+
+/* 回顶点击墨晕：点击瞬间朱砂细环向外扩散淡出 */
+.back-to-top.btt-ripple::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border: 2px solid var(--accent);
+  border-radius: inherit;
+  pointer-events: none;
+  animation: btt-ripple 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes btt-ripple {
+  0% { transform: scale(1); opacity: 0.65; }
+  100% { transform: scale(2.05); opacity: 0; }
+}
+
+/* 灯箱遮罩微羽化：增强大图主体聚焦（不支持 backdrop-filter 时优雅忽略） */
+.img-lightbox::backdrop {
+  backdrop-filter: blur(3px);
+}
+
+/* 回顶按钮悬停/聚焦时的阅读进度小胶囊 */
+.btt-progress-tip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  right: 0;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-inline);
+  background: var(--surface);
+  color: var(--accent);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  box-shadow: var(--shadow-card);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.18s var(--ease-ui), transform 0.18s var(--ease-ui);
+}
+.btt-progress-tip[hidden] {
+  display: block;
+  opacity: 0;
+}
+.back-to-top.show-tip .btt-progress-tip {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* 本篇查找高亮（CSS Custom Highlight API，不侵入 DOM） */
+::highlight(shanyue-find) {
+  background-color: var(--mark-bg);
+  color: var(--mark-ink);
+}
+::highlight(shanyue-find-current) {
+  background-color: var(--accent);
+  color: var(--on-accent);
+}
+
+/* 灯箱多图切换控制条 */
+.img-lightbox-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+}
+.img-lightbox-nav-btn {
+  width: 2rem;
+  height: 2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition: color var(--dur-ui) var(--ease-ui), border-color var(--dur-ui) var(--ease-ui), background-color var(--dur-ui) var(--ease-ui);
+}
+.img-lightbox-nav-btn:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--bg-soft);
+}
+.img-lightbox-count {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
 }

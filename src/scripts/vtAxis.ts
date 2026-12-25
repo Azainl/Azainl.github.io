@@ -82,3 +82,13 @@ function bind(): void {
 }
 
 bind();
+
+// 经历过一次客户端 View Transition 导航后打上标记：后续文章大标题由标题飞行过渡出场，
+// 不再重复播放首屏的 title-focus-in 模糊对焦动画。
+// 用模块内存标记（跨页持久），并在 astro:after-swap（Astro 替换完新 <html> 属性之后）重新写回根节点，
+// 避免挂在 <html> 上的 data-* 被 Astro 的文档属性交换清掉。
+let hasNavigated = false;
+document.addEventListener('astro:before-preparation', () => { hasNavigated = true; });
+document.addEventListener('astro:after-swap', () => {
+  if (hasNavigated) document.documentElement.dataset.vtNavigated = 'true';
+});

@@ -153,11 +153,11 @@ svg[data-icon] {
 .search-suggest-word {
   display: inline-flex;
   align-items: center;
-  font-family: var(--font-serif);
-  font-size: var(--text-ui);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
   line-height: 1.5;
   color: var(--ink-2);
-  padding: 0.45rem 0.95rem;
+  padding: 0.36rem 0.85rem;
   min-height: 2.5rem;
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -189,9 +189,13 @@ svg[data-icon] {
    只动 opacity/transform；fill-mode both 保证动画前也不闪。
    用 animation 而非 transition：render() 是 replaceChildren 重建节点，
    新节点一出现动画即播放，不需要类切换。 */
+.search-results-enter,
 .search-result-row {
-  animation: search-row-in 0.32s var(--ease-ui) both;
-  animation-delay: calc(min(var(--i, 0), 10) * 28ms);
+  /* 动画由父容器 .animate-rows 按需开启，连续打字时不重播 */
+}
+#search-results.animate-rows .search-result-row {
+  animation: search-row-in 0.3s var(--ease-ui) both;
+  animation-delay: calc(min(var(--i, 0), 10) * 24ms);
 }
 
 @keyframes search-row-in {

@@ -65,11 +65,12 @@ const jsonLd = {
     </button>
     <p class="page-label">系列</p>
     <h1>{name}</h1>
-    <p>{description} · 共 {posts.length} 篇</p>
+    <p>{description}</p>
+    <p class="page-stats">共 {posts.length} 篇 · 按顺序阅读</p>
   </div>
 
-  <section class="archive reveal" style="padding-top: 0; --reveal-delay: 80ms">
-    <ol class="post-list">
+  <section class="archive series-track-section reveal" style="padding-top: 0; --reveal-delay: 80ms">
+    <ol class="post-list series-track">
       {
         posts.map((post, i) => (
           <li class="post-row">
@@ -80,7 +81,7 @@ const jsonLd = {
                 {String(i + 1).padStart(2, '0')}
               </time>
               <div>
-                <h2 class="post-row-title" transition:name={vtName(post.id)} transition:animate="none">
+                <h2 class="post-row-title" transition:name={vtName(post.id)}>
                   {post.data.title}
                 </h2>
                 <p>{post.data.description}</p>

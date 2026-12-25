@@ -201,7 +201,8 @@
   border-radius: var(--radius-pill);
   background: var(--accent);
   transform: scaleX(0);
-  transform-origin: left;
+  /* 从文字中心向两侧生长，收线对称 */
+  transform-origin: center;
   /* 默认态 = 离场方向：ease-in */
   transition: transform 0.16s cubic-bezier(0.4, 0, 1, 1);
 }
@@ -708,4 +709,12 @@ html[data-theme='dark'] .theme-toggle.icon-animate .icon-moon {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   color: var(--accent);
+}
+
+/* 弹层打开期间放大镜同步点亮朱砂，提示搜索态已激活 */
+.header-search.is-popover-open .header-search-icon {
+  color: var(--accent);
+}
+.header-search-icon {
+  transition: color var(--dur-ui) var(--ease-ui);
 }

@@ -97,11 +97,16 @@ import { Icon } from 'astro-icon/components';
     const announceEl = document.getElementById('search-announce-page');
 
     function render(items: ReturnType<typeof searchIndex>, query: string) {
+      // 仅在「从隐藏变为展示结果」或「首个结果文章变了」时播逐行入场动画；
+      // 用户连续击键细化关键词时不重播整表动画，避免列表像百叶窗一样闪烁。
+      const wasHidden = results.hidden;
+      const firstSlugBefore = results.querySelector('li:first-child')?.dataset.slug || '';
       results.replaceChildren();
       let resultIndex = 0;
       for (const { post, contentHit } of items) {
         const li = document.createElement('li');
         li.className = 'post-row search-result-row';
+        li.dataset.slug = post.slug;
         // --i 供 CSS 做逐行错峰入场（每次输入重建列表时都会重新播放）
         li.style.setProperty('--i', String(resultIndex));
         resultIndex += 1;
@@ -147,6 +152,13 @@ import { Icon } from 'astro-icon/components';
         link.append(time, body);
         li.append(link, tags);
         results.appendChild(li);
+      }
+      const firstSlugAfter = items[0]?.post.slug || '';
+      const shouldAnimate = wasHidden || firstSlugBefore !== firstSlugAfter;
+      results.classList.remove('animate-rows');
+      if (shouldAnimate) {
+        void results.offsetWidth;
+        results.classList.add('animate-rows');
       }
     }
 

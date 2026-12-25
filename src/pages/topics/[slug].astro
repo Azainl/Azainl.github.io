@@ -66,8 +66,8 @@ const jsonLd = {
     </p>
   </div>
 
-  <section class="archive reveal" style="padding-top: 0; --reveal-delay: 80ms">
-    <ol class="post-list">
+  <section class="archive series-track-section reveal" style="padding-top: 0; --reveal-delay: 80ms">
+    <ol class="post-list series-track">
       {
         topic.posts.map((post, i) => (
           <li class="post-row">
@@ -79,7 +79,6 @@ const jsonLd = {
                 <h2
                   class="post-row-title"
                   transition:name={vtName(post.id)}
-                  transition:animate="none"
                 >
                   {post.data.title}
                 </h2>

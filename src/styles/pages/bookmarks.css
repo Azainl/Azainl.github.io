@@ -380,3 +380,35 @@
     gap: var(--space-2);
   }
 }
+
+/* 抽出书签时整行向右轻滑淡出（180ms）再重排列表 */
+.bookmark-item.is-removing {
+  opacity: 0;
+  transform: translateX(8px);
+  pointer-events: none;
+  transition: opacity 0.18s var(--ease-ui), transform 0.18s var(--ease-ui);
+}
+
+/* 空态书签带「垂落夹入」动画：书签带从卡顶轻轻落下停稳 */
+.bookmark-empty::before {
+  transform-origin: top center;
+  animation: ribbon-settle 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.15s backwards;
+}
+@keyframes ribbon-settle {
+  0% { transform: scaleY(0.2); opacity: 0; }
+  60% { opacity: 1; }
+  100% { transform: scaleY(1); opacity: 1; }
+}
+.bookmark-empty-links .bookmark-quiet-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0 0.5rem;
+  border-radius: var(--radius-inline);
+  text-decoration-color: var(--line-strong);
+  transition: color var(--dur-ui) var(--ease-ui), background-color var(--dur-ui) var(--ease-ui);
+}
+.bookmark-empty-links .bookmark-quiet-link:hover {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
