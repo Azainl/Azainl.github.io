@@ -374,9 +374,11 @@
 .post-footer .back {
   margin-top: calc(var(--space-16) - var(--space-3));
   text-align: center;
-  font-family: var(--font-mono);
+  /* 「← 返回首页」含中文，用界面无衬线而非纯西文等宽 */
+  font-family: var(--font-sans);
   font-size: var(--text-sm);
   color: var(--ink-3);
+  transition: color var(--dur-ui) var(--ease-ui);
 }
 
 /* 分享工具条：沿用目录按钮的细边框小按钮，不引入新的视觉语言。

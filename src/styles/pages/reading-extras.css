@@ -1,0 +1,231 @@
+/* ============================================================
+   阅读辅助增强：断点续读提示条 + 引用本文卡片
+   ============================================================ */
+
+/* ---- 断点续读：题头底部的一条轻提示带，不弹窗、不遮挡正文 ---- */
+.reading-resume {
+  margin: var(--space-4) 0 0;
+  padding: 0.55rem 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--bg-soft) 65%, transparent);
+  color: var(--ink-2);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  animation: resume-in 0.32s var(--ease-ui) backwards;
+  transition: opacity 0.18s var(--ease-ui), transform 0.18s var(--ease-ui);
+}
+
+.reading-resume.is-leaving {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+@keyframes resume-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+.reading-resume-text {
+  font-variant-numeric: tabular-nums;
+}
+
+.reading-resume-btns {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+}
+
+.reading-resume-go {
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-inline);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: 550;
+  line-height: 1.5;
+  cursor: pointer;
+  transition: opacity var(--dur-ui) var(--ease-ui), transform var(--dur-ui) var(--ease-ui);
+}
+.reading-resume-go:hover {
+  opacity: 0.9;
+}
+.reading-resume-go:active {
+  transform: scale(0.96);
+}
+
+.reading-resume-close {
+  width: 1.75rem;
+  height: 1.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-inline);
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 1.05rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: color var(--dur-ui) var(--ease-ui), background-color var(--dur-ui) var(--ease-ui);
+}
+.reading-resume-close:hover {
+  color: var(--accent);
+  background: var(--surface);
+}
+
+/* ---- 引用本文卡片：放在文末工具栏上方，书页脚注式的横线框 ---- */
+.cite-block {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-4) var(--space-5, 1.25rem);
+  padding: var(--space-4) 1.15rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--surface) 65%, transparent);
+  font-family: var(--font-sans);
+}
+
+.cite-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+}
+
+.cite-title {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--ink-3);
+}
+
+.cite-copy {
+  padding: 0.2rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-inline);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  cursor: pointer;
+  transition: color var(--dur-ui) var(--ease-ui), border-color var(--dur-ui) var(--ease-ui),
+    background-color var(--dur-ui) var(--ease-ui), transform var(--dur-ui) var(--ease-ui);
+}
+.cite-copy:hover,
+.cite-copy:focus-visible {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--bg-soft);
+}
+.cite-copy:active {
+  transform: scale(0.95);
+}
+.cite-copy.copied {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.cite-copy.cite-failed {
+  color: var(--accent);
+  border-color: var(--accent);
+  animation: cite-shake 0.32s var(--ease-ui);
+}
+@keyframes cite-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-2px); }
+  75% { transform: translateX(2px); }
+}
+
+.cite-text {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.75;
+  color: var(--ink-2);
+  word-break: break-all;
+}
+.cite-url {
+  color: var(--accent);
+  font-size: 0.9em;
+}
+
+@media print {
+  .cite-copy,
+  .reading-resume {
+    display: none !important;
+  }
+}
+
+/* ---- 题头元信息行：左侧日期时长，右侧 Aa 字号三档胶囊 ---- */
+.post-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+.post-meta-row .post-meta {
+  margin-bottom: 0;
+}
+.font-size-ctl {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 1.25rem;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+.fs-label {
+  padding: 0 0.45rem;
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+  user-select: none;
+}
+.fs-btn {
+  padding: 0.2rem 0.55rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-inline);
+  background: transparent;
+  color: var(--ink-3);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  cursor: pointer;
+  transition: background-color var(--dur-ui) var(--ease-ui), color var(--dur-ui) var(--ease-ui);
+}
+.fs-btn:hover {
+  color: var(--accent);
+  background: var(--bg-soft);
+}
+.fs-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.font-size-ctl.fs-tick {
+  animation: fs-tick 0.26s var(--ease-ui);
+}
+@keyframes fs-tick {
+  0% { transform: scale(1); }
+  50% { transform: scale(0.98); }
+  100% { transform: scale(1); }
+}
+.prose {
+  transition: font-size 0.2s var(--ease-ui);
+}
+@media print {
+  .font-size-ctl {
+    display: none !important;
+  }
+}

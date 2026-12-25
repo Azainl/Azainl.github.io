@@ -168,7 +168,11 @@ const ogImageUrl = new URL(url(ogImage), Astro.site).href;
         hover 时箭头旋转 180° 变成「向上」——用一个左箭头图标转 90° 复用，
         不新增 SVG。打印时由 print.css 隐藏。 */}
     <button class="back-to-top" id="back-to-top" type="button" aria-label="回到顶部" title="回到顶部" tabindex="-1">
-      <Icon name="arrow-left" />
+      <Icon name="arrow-left" class="btt-icon" />
+      <svg class="btt-ring" viewBox="0 0 44 44" aria-hidden="true">
+        <circle class="btt-ring-track" cx="22" cy="22" r="20" />
+        <circle class="btt-ring-bar" cx="22" cy="22" r="20" pathLength="100" />
+      </svg>
     </button>
     <script>
       import '../scripts/reveal';

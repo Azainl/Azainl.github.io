@@ -357,7 +357,7 @@ a {
     visibility 0s linear 0s, color var(--dur-ui) var(--ease-ui),
     border-color var(--dur-ui) var(--ease-ui), background-color var(--dur-ui) var(--ease-ui);
 }
-.back-to-top svg {
+.back-to-top > svg.btt-icon {
   width: 1.05em;
   height: 1.05em;
   display: block;
@@ -369,8 +369,8 @@ a {
   color: var(--accent);
   border-color: var(--accent);
 }
-.back-to-top:hover svg,
-.back-to-top:focus-visible svg {
+.back-to-top:hover > svg.btt-icon,
+.back-to-top:focus-visible > svg.btt-icon {
   /* 基础态已是左箭头顺转 90° 得到正上方 ↑；悬停时整体再上提 2px（轻微向上推的
      动作提示）。注意不能改成 rotate(180deg)：那是把原箭头倒转成向右 →（实测截图）。 */
   transform: translateY(-2px) rotate(90deg);
@@ -451,4 +451,31 @@ a {
 @keyframes lightbox-fade {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+
+/* 圆形印章式进度环：随阅读进度画出朱砂细环，按钮边框退为极浅底环 */
+.back-to-top {
+  border-radius: var(--radius-pill);
+}
+.btt-ring {
+  position: absolute;
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+.btt-ring-track,
+.btt-ring-bar {
+  fill: none;
+  stroke-width: 2;
+}
+.btt-ring-track {
+  stroke: var(--line);
+}
+.btt-ring-bar {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
 }

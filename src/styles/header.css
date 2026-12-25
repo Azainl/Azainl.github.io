@@ -413,6 +413,12 @@
   background: var(--bg-soft);
 }
 
+/* 纯鼠标悬停的非激活项轻轻右移 2px，像纸页被指尖拨开一角；
+   键盘 .active 项走朱砂细条不动位置，避免抖动与宽度变化。 */
+.search-popover-item:not(.active):hover {
+  transform: translateX(2px);
+}
+
 /* 键盘选中项（active）：在公共 hover 底色的基础上再加一层朱砂细条，
    让方向键移动时有「焦点在这里」的明确落点，与目录激活条 / 相关文章行首条同语言。
    只为 .active 加，纯鼠标 hover 不出现，避免悬停也像被选中。 */
@@ -663,4 +669,42 @@ html[data-theme='dark'] .theme-toggle.icon-animate .icon-moon {
     opacity: 1;
     transform: rotate(0deg) scale(1);
   }
+}
+
+/* 命令面板键盘提示底栏：像工具书的页脚图例，轻小、不占视觉重心 */
+.search-popover-hint {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: 0.42rem 0.75rem;
+  border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg-soft) 55%, transparent);
+  font-family: var(--font-sans);
+  font-size: var(--text-2xs);
+  color: var(--ink-3);
+}
+.search-popover-hint span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+.search-popover-hint kbd {
+  display: inline-block;
+  padding: 0.05rem 0.32rem;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  line-height: 1.35;
+}
+.search-popover-pos {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
 }

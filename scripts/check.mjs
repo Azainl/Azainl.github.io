@@ -170,6 +170,7 @@ import { runLayoutChecks } from './checks/layout.mjs';
 import { runInteractionChecks } from './checks/interactions.mjs';
 import { runPrintChecks } from './checks/print.mjs';
 import { runBookmarkChecks } from './checks/bookmarks.mjs';
+import { runReadingExtrasChecks } from './checks/reading-extras.mjs';
 
 await waitForDebugger();
 
@@ -269,6 +270,7 @@ const suites = [
   ['layout', () => runLayoutChecks(suiteContext)],
   ['interactions', () => runInteractionChecks(suiteContext)],
   ['bookmarks', () => runBookmarkChecks(suiteContext)],
+  ['reading-extras', () => runReadingExtrasChecks(suiteContext)],
   ['print', () => runPrintChecks(suiteContext)],
   [
     'a11y',

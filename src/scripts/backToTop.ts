@@ -15,6 +15,7 @@ function initBackToTop(): void {
   if (!btn || btn.dataset.inited === 'true') return;
   btn.dataset.inited = 'true';
 
+  const ring = btn.querySelector<SVGCircleElement>('.btt-ring-bar');
   let raf = 0;
   const sync = () => {
     raf = 0;
@@ -22,6 +23,11 @@ function initBackToTop(): void {
     btn.classList.toggle('visible', show);
     // 不可见时不参与 Tab 顺序；出现后才可被键盘聚焦。
     btn.tabIndex = show ? 0 : -1;
+    if (ring) {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      ring.style.strokeDashoffset = String(100 - ratio * 100);
+    }
   };
   const onScroll = () => {
     if (!raf) raf = window.requestAnimationFrame(sync);

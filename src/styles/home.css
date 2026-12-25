@@ -577,6 +577,12 @@
   border: 1px solid currentColor;
   border-radius: var(--radius);
   padding: 0 0.4rem;
+  transition: background-color var(--dur-ui) var(--ease-ui);
+}
+
+.post-row > a:hover .post-pick,
+.post-row > a:focus-visible .post-pick {
+  background: var(--accent-soft);
 }
 
 /* 列表标题的样式挂在类名上，不挂标签名：

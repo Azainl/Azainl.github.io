@@ -124,6 +124,10 @@ import { vtName } from '../utils/vtName';
         const selected = i === activeIndex ? 'true' : 'false';
         el.setAttribute('aria-selected', selected);
       });
+      const hintPos = popover.querySelector('[data-hint-pos]');
+      if (hintPos) {
+        hintPos.textContent = activeIndex >= 0 ? (activeIndex + 1) + ' / ' + items.length : '';
+      }
     }
 
     // 退场结束（或被取消）时收尾：摘掉 .closing，让面板回到 display:none。

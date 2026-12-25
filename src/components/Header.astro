@@ -71,6 +71,12 @@ const links = [
             hidden
           ></ul>
           <a class="search-popover-more" href={url('/search/')} hidden></a>
+          <div class="search-popover-hint" aria-hidden="true">
+            <span><kbd>↑↓</kbd> 选择</span>
+            <span><kbd>Enter</kbd> 打开</span>
+            <span><kbd>Esc</kbd> 收起</span>
+            <span class="search-popover-pos" data-hint-pos></span>
+          </div>
         </div>
       </div>
       <a

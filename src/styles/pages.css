@@ -11,6 +11,7 @@
      5. prose.css         正文排版
      6. footer-404.css    页脚 + 404
      7. bookmarks.css     书签夹与书签缎带按钮
+     8. reading-extras.css 断点续读提示条与引用本文卡片
 
    ⚠️ 文章页与宽屏三列必须同属一片（post.css）：三列的 @media 块里
    覆盖的正是文章页的规则，拆到两个文件会让「谁压谁」依赖 @import 顺序
@@ -25,3 +26,4 @@
 @import './pages/prose.css';
 @import './pages/footer-404.css';
 @import './pages/bookmarks.css';
+@import './pages/reading-extras.css';

@@ -148,6 +148,7 @@ const jsonLd = {
           </span>
         </div>
       </div>
+      <div class="post-meta-row">
       <p class="post-meta">
         <time datetime={post.data.date.toISOString()}>
           {formatDate(post.data.date)}
@@ -168,6 +169,14 @@ const jsonLd = {
           )
         }
       </p>
+      <div class="font-size-ctl" role="group" aria-label="正文字号调节" data-font-size-ctl>
+        <span class="fs-label" aria-hidden="true">Aa</span>
+        <button type="button" class="fs-btn" data-fs="normal" aria-pressed="true" aria-label="标准字号">标准</button>
+        <button type="button" class="fs-btn" data-fs="comfortable" aria-pressed="false" aria-label="舒适字号">舒适</button>
+        <button type="button" class="fs-btn" data-fs="large" aria-pressed="false" aria-label="大字字号">大字</button>
+      </div>
+      </div>
+      <span class="sr-only" role="status" aria-live="polite" data-fs-status></span>
       {/* 系列条：非系列文章整块不渲染（series 为 null）。放在标题之前，
           让读者在进入正文前就知道"这是系列第几篇"，而不是读到底部才发现。 */}
       {
@@ -212,6 +221,14 @@ const jsonLd = {
           </button>
         )
       }
+      {/* 断点续读：仅当本地存有该文 15%–95% 之间的进度时由脚本显示 */}
+      <div class="reading-resume" data-reading-resume={post.id} hidden>
+        <span class="reading-resume-text" data-resume-note>上次读到一半</span>
+        <div class="reading-resume-btns">
+          <button class="reading-resume-go" type="button" data-resume-continue>继续阅读</button>
+          <button class="reading-resume-close" type="button" data-resume-dismiss aria-label="关闭续读提示">×</button>
+        </div>
+      </div>
     </header>
 
   {
@@ -265,6 +282,18 @@ const jsonLd = {
     }
 
     <footer class="post-footer reveal" style="--reveal-delay: 160ms">
+      {/* 引用本文：方便读者在笔记或文章里规范引用，一键复制标准引文 */}
+      <div class="cite-block">
+        <div class="cite-head">
+          <span class="cite-title">引用本文</span>
+          <button class="cite-copy" type="button" data-cite-copy data-cite-text={`Azain. 《${post.data.title}》. 山月 · 个人博客, ${formatDate(post.data.date)}. ${canonical}`}>
+            <span data-cite-label>复制引文</span>
+          </button>
+        </div>
+        <p class="cite-text">
+          Azain. 《{post.data.title}》. 山月 · 个人博客, {formatDate(post.data.date)}. <span class="cite-url">{canonical}</span>
+        </p>
+      </div>
       {/* 系列内导航：与全站"上一篇/下一篇"（按日期，跨系列）区分开。
           两者都出现，但标签不同 —— 否则读者会以为"上一篇"就是系列上一篇。 */}
       {
@@ -376,4 +405,5 @@ const jsonLd = {
 <script>
   import '../scripts/post-client';
   import '../scripts/bookmarks';
+  import '../scripts/readingExtras';
 </script>
