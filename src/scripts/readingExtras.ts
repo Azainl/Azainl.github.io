@@ -65,12 +65,14 @@ function initReadingResume(): void {
   let resuming = false;
   let hideTimer = 0;
 
+  // 以「阅读视线线」（距视口顶部 1/3 高度处）相对正文起点的位置作为阅读比例，
+  // 不把整个屏幕高度误算进已读进度（旧公式多加了 innerHeight*0.7 导致偏差 30%）。
+  const readLine = () => window.scrollY + window.innerHeight / 3;
   const getRatio = () => {
     const top = content.getBoundingClientRect().top + window.scrollY;
     const total = content.scrollHeight;
     if (total <= 0) return 0;
-    const readDepth = window.scrollY + window.innerHeight - top - window.innerHeight * 0.3;
-    return Math.max(0, Math.min(1, readDepth / total));
+    return Math.max(0, Math.min(1, (readLine() - top) / total));
   };
 
   const hideBar = () => {
@@ -95,7 +97,7 @@ function initReadingResume(): void {
     const cur = readAll()[slug];
     if (!cur) return;
     const top = content.getBoundingClientRect().top + window.scrollY;
-    const targetY = top + content.scrollHeight * cur.ratio - window.innerHeight * 0.7;
+    const targetY = top + content.scrollHeight * cur.ratio - window.innerHeight / 3;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     resuming = true;
     hideBar();
@@ -144,6 +146,29 @@ function initReadingResume(): void {
   };
 }
 
+
+/** 剪贴板 API 被拒绝或不支持时，退回隐藏 textarea + execCommand('copy') */
+function fallbackCopyText(text: string): boolean {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch { ok = false; }
+  ta.remove();
+  return ok;
+}
+
+async function writeClipboard(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return fallbackCopyText(text);
+  }
+}
+
 function initCiteCopy(): void {
   const btn = document.querySelector<HTMLButtonElement>('[data-cite-copy]');
   if (!btn || btn.dataset.inited === '1') return;
@@ -153,20 +178,20 @@ function initCiteCopy(): void {
 
   btn.addEventListener('click', async () => {
     const text = btn.dataset.citeText || '';
-    try {
-      await navigator.clipboard.writeText(text);
-      btn.classList.remove('cite-failed');
+    const ok = await writeClipboard(text);
+    btn.classList.remove('cite-failed');
+    if (ok) {
       btn.classList.add('copied');
       if (label) label.textContent = '已复制';
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        btn.classList.remove('copied');
-        if (label) label.textContent = '复制引文';
-      }, 1600);
-    } catch {
+    } else {
       btn.classList.add('cite-failed');
-      window.setTimeout(() => btn.classList.remove('cite-failed'), 1600);
+      if (label) label.textContent = '请手动复制';
     }
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      btn.classList.remove('copied', 'cite-failed');
+      if (label) label.textContent = '复制引文';
+    }, 2000);
   });
 }
 

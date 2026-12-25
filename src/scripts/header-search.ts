@@ -160,6 +160,7 @@ import { vtName } from '../utils/vtName';
       }
       finishClose();
       popover.classList.remove('open');
+      document.getElementById('header-search')?.classList.remove('is-popover-open');
       popover.classList.add('closing');
       // 退场期间面板仍是 display:block（为了播收缩动画），若不设 inert，
       // 浏览器的顺序焦点导航会把 Tab 移进正在消失的选项里 —— 动画一结束
@@ -288,6 +289,7 @@ import { vtName } from '../utils/vtName';
       announceResults(count, '');
       finishClose();
       popover.classList.add('open');
+      container?.classList.add('is-popover-open');
       input.setAttribute('aria-expanded', 'true');
       syncActiveDescendant();
     }
@@ -372,6 +374,7 @@ import { vtName } from '../utils/vtName';
     function hidePopoverImmediately() {
       finishClose();
       popover.classList.remove('open', 'closing');
+      document.getElementById('header-search')?.classList.remove('is-popover-open');
       popover.inert = false;
       input.setAttribute('aria-expanded', 'false');
       activeIndex = -1;

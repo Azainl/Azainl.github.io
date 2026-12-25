@@ -16,6 +16,7 @@ function initBackToTop(): void {
   btn.dataset.inited = 'true';
 
   const ring = btn.querySelector<SVGCircleElement>('.btt-ring-bar');
+  let tipEl: HTMLElement | null = null;
   let raf = 0;
   const sync = () => {
     raf = 0;
@@ -27,16 +28,42 @@ function initBackToTop(): void {
       const max = document.documentElement.scrollHeight - window.innerHeight;
       const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
       ring.style.strokeDashoffset = String(100 - ratio * 100);
+      if (tipEl && !tipEl.hidden) tipEl.textContent = Math.round(ratio * 100) + '%';
     }
   };
   const onScroll = () => {
     if (!raf) raf = window.requestAnimationFrame(sync);
   };
+  btn.addEventListener('animationend', (e) => { if (e.animationName === 'btt-ripple') btn.classList.remove('btt-ripple'); });
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScroll);
   sync();
 
+  const showTip = () => {
+    if (!tipEl) {
+      tipEl = document.createElement('span');
+      tipEl.className = 'btt-progress-tip';
+      tipEl.setAttribute('aria-hidden', 'true');
+      btn.appendChild(tipEl);
+    }
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    tipEl.textContent = Math.round((max > 0 ? window.scrollY / max : 0) * 100) + '%';
+    tipEl.hidden = false;
+    btn.classList.add('show-tip');
+  };
+  const hideTip = () => {
+    btn.classList.remove('show-tip');
+  };
+  btn.addEventListener('pointerenter', showTip);
+  btn.addEventListener('focus', showTip);
+  btn.addEventListener('pointerleave', hideTip);
+  btn.addEventListener('blur', hideTip);
+
   btn.addEventListener('click', () => {
+    hideTip();
+    btn.classList.remove('btt-ripple');
+    void btn.offsetWidth;
+    btn.classList.add('btt-ripple');
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
     // 让焦点回到文档顶部，读屏/键盘用户不会被留在已隐藏的按钮上。

@@ -226,8 +226,16 @@ function initBookmarkShelf(): void {
       remove.textContent = '抽出书签';
       remove.setAttribute('aria-label', `把《${meta.title}》移出书签夹`);
       remove.addEventListener('click', () => {
-        const remaining = getBookmarks().filter((b) => b.slug !== entry.slug);
-        save(remaining);
+        const finish = () => {
+          const remaining = getBookmarks().filter((b) => b.slug !== entry.slug);
+          save(remaining);
+        };
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          finish();
+          return;
+        }
+        li.classList.add('is-removing');
+        window.setTimeout(finish, 180);
       });
       metaBox.append(time, remove);
 

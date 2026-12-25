@@ -2,7 +2,7 @@
 const COPY_ICON =
   '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
 const CHECK_ICON =
-  '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+  '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline class="check-path" pathLength="1" points="20 6 9 17 4 12"/></svg>';
 const WRAP_ICON =
   '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M3 12h15a3 3 0 0 1 0 6h-4"/><path d="m16 15-3 3 3 3M3 18h7"/></svg>';
 
@@ -90,5 +90,15 @@ export function initCodeBlocks() {
     });
 
     wrap.append(label, toggleBtn, btn);
+
+    // 横向滚动时右侧若还有未显示内容，加边缘暖纸渐隐遮罩提示
+    const syncEdgeFade = () => {
+      const isNoWrap = wrap.classList.contains('is-nowrap');
+      const hasMoreRight = isNoWrap && pre.scrollLeft + pre.clientWidth < pre.scrollWidth - 4;
+      wrap.classList.toggle('has-more-right', hasMoreRight);
+    };
+    pre.addEventListener('scroll', syncEdgeFade, { passive: true });
+    toggleBtn.addEventListener('click', () => window.requestAnimationFrame(syncEdgeFade));
+    syncEdgeFade();
   }
 }
