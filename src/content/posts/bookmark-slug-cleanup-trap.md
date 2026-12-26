@@ -1,7 +1,7 @@
 ---
 title: "书签夹把“失效书签”删了，哪怕那篇文章只是改了文件名"
 description: "按文档给改名文章配了重定向页，读者访问旧链接不会 404；但书签夹按新 slug 查表，查不到就会把旧书签从 localStorage 永久删掉。"
-date: 2026-12-26
+date: 2026-12-17
 tags: ["Astro", "前端", "思考"]
 draft: false
 ---
@@ -60,7 +60,7 @@ if (entries.length !== getBookmarks().length) {
 {
   "title": "文章标题",
   "url": "https://azainl.github.io/posts/xxx/",
-  "addedAt": "2026-12-26T03:00:00.000Z"
+  "addedAt": "2026-12-17T03:00:00.000Z"
 }
 ```
 

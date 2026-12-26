@@ -1,7 +1,7 @@
 ---
 title: "定时发布的零点陷阱：date 字段背后的时区换算"
 description: "frontmatter 写 12-25，z.coerce.date() 解析出的是 UTC 零点。我在三种时区下实测了放行函数，找到那 8 小时的隐形延迟。"
-date: 2026-12-25
+date: 2026-12-14
 tags: ["Astro", "终端", "思考"]
 draft: false
 ---

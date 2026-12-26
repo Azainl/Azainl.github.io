@@ -1,7 +1,7 @@
 ---
 title: "样式检查不查 Markdown：一次 CRLF 注入测试全过的背后"
 description: "editorconfig 规定换行用 LF，但样式检查脚本压根没把 .md 加进扩展名白名单。注入 CRLF 和行尾空格实测，三道门禁全绿。"
-date: 2026-12-26
+date: 2026-12-19
 tags: ["流程规范", "工具", "思考"]
 draft: false
 ---
@@ -26,7 +26,8 @@ draft: false
 | 检查项 | 退出码 | 输出结论 | 为什么没抓到 |
 | --- | --- | --- | --- |
 | `npm run check:style` | **0（PASS）** | “代码格式规范（114 files）” | 扩展名集合里没有 `.md` |
-| `npm run check:content` | **0（PASS）** | “内容校验（56 篇文章 / 36 张正文图）” | frontmatter 正则写了 `?
+| `npm run check:content` | **0（PASS）** | “内容校验（56 篇文章 / 36 张正文图）” | frontmatter 正则写了 `
+?
 ` 兼容 CRLF，正文不查行尾空格 |
 
 也就是说，只要一个编辑器或复制粘贴操作把 Markdown 存成 CRLF，或者顺手在行尾留下一串空格，本地检查脚本不会给任何提示。
