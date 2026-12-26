@@ -1,0 +1,61 @@
+{
+  "batch": "2026-12-26",
+  "note": "5 篇新文章的题图，均通过 https://picsum.photos/id/<id>/1152/648 下载（项目操作文档推荐的备用图源），作者名取自 https://picsum.photos/id/<id>/info；已用 read_image 逐张核对高清画面内容与 alt 一致。授权遵循 Unsplash License。",
+  "got": [
+    {
+      "file": "clock-face-175.jpg",
+      "slug": "rss-tag-fulltext-limit-breach",
+      "picsumId": 175,
+      "author": "petradr",
+      "page": "https://unsplash.com/photos/8hgm6mKK04U",
+      "license": "Unsplash License",
+      "w": 1152,
+      "h": 648,
+      "alt": "圆形表盘的时钟指针特写"
+    },
+    {
+      "file": "dark-room-window-208.jpg",
+      "slug": "markdown-escaped-style-check",
+      "picsumId": 208,
+      "author": "Martin Wessely",
+      "page": "https://unsplash.com/photos/NYxxuBSQzp4",
+      "license": "Unsplash License",
+      "w": 1152,
+      "h": 648,
+      "alt": "黑暗房间里一扇透进绿意的木格窗"
+    },
+    {
+      "file": "tag-label-119.jpg",
+      "slug": "bookmark-slug-cleanup-trap",
+      "picsumId": 119,
+      "author": "Nadir Balcikli",
+      "page": "https://unsplash.com/photos/wE9nUW7tMmk",
+      "license": "Unsplash License",
+      "w": 1152,
+      "h": 648,
+      "alt": "带数字编号标签的桌面物品与笔记本电脑"
+    },
+    {
+      "file": "laptop-desktop-370.jpg",
+      "slug": "reading-time-markup-noise",
+      "picsumId": 370,
+      "author": "Aleksi Tappura",
+      "page": "https://unsplash.com/photos/PjH_BkzjxTA",
+      "license": "Unsplash License",
+      "w": 1152,
+      "h": 648,
+      "alt": "木桌上的设计字样与桌面物件"
+    },
+    {
+      "file": "camera-lens-435.jpg",
+      "slug": "external-links-ghost-tests",
+      "picsumId": 435,
+      "author": "chancema",
+      "page": "https://unsplash.com/photos/7bc0i0t4pRo",
+      "license": "Unsplash License",
+      "w": 1152,
+      "h": 648,
+      "alt": "桌面上的相机与镜头"
+    }
+  ]
+}

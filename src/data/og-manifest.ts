@@ -58,4 +58,9 @@ export const OG_SLUGS: string[] = [
   'publish-at-midnight-tz-test',
   'search-index-blind-spots',
   'topics-outlived-its-guard',
+  'bookmark-slug-cleanup-trap',
+  'external-links-ghost-tests',
+  'markdown-escaped-style-check',
+  'reading-time-markup-noise',
+  'rss-tag-fulltext-limit-breach',
 ];
