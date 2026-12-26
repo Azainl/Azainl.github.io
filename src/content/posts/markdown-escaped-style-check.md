@@ -12,7 +12,7 @@ draft: false
 
 *题图来自 Unsplash，摄影 Martin Wessely*
 
-## 一、故障注入实测：CRLF 和行尾空格都畅通无阻
+## 故障注入实测：CRLF 和行尾空格都畅通无阻
 
 我挑了 `src/content/posts/why-i-write.md`（测试后已按原始字节完整恢复）做了三步测试：
 
@@ -32,7 +32,7 @@ draft: false
 
 也就是说，只要一个编辑器或复制粘贴操作把 Markdown 存成 CRLF，或者顺手在行尾留下一串空格，本地检查脚本不会给任何提示。
 
-## 二、检查脚本为什么漏掉了 .md
+## 检查脚本为什么漏掉了 .md
 
 看 `scripts/check-style.mjs` 第 9 行就明白了：
 
@@ -57,7 +57,7 @@ trim_trailing_whitespace = false
 
 这里甚至专门为 Markdown 写了一条例外规则：允许保留行尾空白（为了 Markdown 的行尾两空格硬换行语法）。这说明 Markdown 在配置层面是被当作重要文本对待的，但到了脚本门禁这一层，反而被整个跳过了。
 
-## 三、仓库现状：16 个 Markdown 文件已经是“库内 LF、本地 CRLF”
+## 仓库现状：16 个 Markdown 文件已经是“库内 LF、本地 CRLF”
 
 我用 `git ls-files --eol` 统计了仓库 302 个已跟踪文件的索引换行符（`i/*`）与工作区换行符（`w/*`）：
 
@@ -77,7 +77,7 @@ trim_trailing_whitespace = false
 
 换句话说：仓库的“防线”实际上只剩 `.gitattributes` 在提交入库时兜底，而本地门禁在 Markdown 上是完全敞开的。如果某次改动用 `git commit` 时没有真正触发行内容变化，或者用了某些绕过属性检查的工具，CRLF 就有可能直接混进版本库。
 
-## 四、最小修法：把 .md 纳入检查，但照顾硬换行规则
+## 最小修法：把 .md 纳入检查，但照顾硬换行规则
 
 修复不需要改什么架构，只改 `scripts/check-style.mjs` 一处：
 
@@ -87,7 +87,7 @@ trim_trailing_whitespace = false
 
 顺带值得把现有那 16 个本地为 CRLF 的 `docs/` 文件在本地统一转回 LF，消除编辑器保存时的来回转换。
 
-## 五、边界说明
+## 边界说明
 
 - 注入测试后，`why-i-write.md` 已按原始字节数组完整写回并验证字节数一致，当前工作区无残留改动；
 - 本文没有顺手去改 `check-style.mjs` 的代码逻辑，只把实测结果和最小改法记录清楚；

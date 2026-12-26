@@ -4,6 +4,7 @@ import icon from 'astro-icon';
 import { readdirSync, readFileSync } from 'node:fs';
 import { satteri } from '@astrojs/markdown-satteri';
 import markdownImageSizes from './plugins/markdown-image-sizes.mjs';
+import markdownTables from './plugins/markdown-tables.mjs';
 import { isReleased } from './src/utils/release.ts';
 import { SERIES } from './src/data/series.ts';
 import { TAGS } from './src/data/tags.ts';
@@ -222,7 +223,7 @@ export default defineConfig({
     // 会让桌面端白下约一倍字节。用 Sätteri 的原生 hastPlugin 改成真实显示宽度
     //（不能用 markdown.rehypePlugins —— 那会要求装回 @astrojs/markdown-remark
     //  并把整个处理器退回 unified，见插件内注释）。
-    processor: satteri({ hastPlugins: [markdownImageSizes()] }),
+    processor: satteri({ hastPlugins: [markdownImageSizes(), markdownTables()] }),
     shikiConfig: {
       // 注意：双主题的键名是 themes（复数）；写成 theme 会静默回退到 Shiki 默认主题
       themes: {

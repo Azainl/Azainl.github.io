@@ -824,6 +824,11 @@
     grid-column: 2;
   }
 
+  /* 正文列作为 Grid item 默认 min-width: auto，宽表格可能把它撑过 --measure 撞进目录列 */
+  .post:has(> .toc-rail) > .prose {
+    min-width: 0;
+  }
+
   /* 目录占第三列并跨满主体高度。span 写到 5 是留余量：文章若没有
      「相关文章」，实际只有 4 行，多出来的 span 只会生成一条零高的
      隐含行，不会撑出空白；而写少了会让目录在中途被截断。

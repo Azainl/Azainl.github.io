@@ -5,6 +5,8 @@
 
 .prose {
   max-width: var(--measure);
+  /* 作为 Grid item 时允许收缩到 --measure，避免内部宽表格把正文列撑进右侧目录列 */
+  min-width: 0;
   font-family: var(--font-serif);
   font-size: var(--text-md);
   line-height: 1.78;
@@ -244,34 +246,57 @@
 /* 表格：外面看成一张"卡片"——整体一圈软边 + 内部只留行分隔线。
    border-collapse: collapse 下 cell 的直角会顶破外层圆角，
    所以改用 separate + border-spacing: 0，由表格自身管外框、行管内线。 */
-.prose table {
+/* 外层容器（由 plugins/markdown-tables.mjs 注入）承担卡片外框与横向滚动，
+   内部 <table> 保持原生 display: table，不破坏列对齐。 */
+.prose .prose-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  margin: 1.5em 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+.prose .prose-table-wrap table {
+  width: 100%;
+  /* 给太窄的表格设一个下限，避免列被压成单字竖排；超出部分由外层横向滚动 */
+  min-width: min(100%, 32rem);
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 0;
+  border: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-ui);
+}
+
+/* 没有 wrapper 的兜底（例如正文里手写的 raw HTML 表格） */
+.prose > table {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
   margin: 1.5em 0;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
-  overflow: hidden;
   font-family: var(--font-sans);
   font-size: var(--text-ui);
-}
-
-/* 窄屏下表格可能比视口宽：改成可横向滚动，避免整页横向溢出 */
-@media (max-width: 640px) {
-  .prose table {
-    display: block;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
 }
 
 .prose th,
 .prose td {
   border: 0;
   border-bottom: 1px solid var(--line);
-  padding: 0.55em 0.85em;
-  text-align: left;
-  vertical-align: top;
+  padding: 0.6em 0.75em;
+  text-align: center;
+  vertical-align: middle;
+  /* 长英文标识符、slug、URL 允许折行，不强行撑宽单元格 */
+  overflow-wrap: anywhere;
+}
+
+.prose th code,
+.prose td code {
+  word-break: break-all;
 }
 
 /* 最后一行不再画内线，否则和外框的下边叠成双线 */

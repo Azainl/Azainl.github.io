@@ -17,7 +17,7 @@ draft: false
 
 问题源头不是图片压缩，也不是 Astro 的图片组件，而是插件注释里的一句话没有跟着 CSS 一起更新。这类“代码还在按旧规则运行，文档说旧规则已经删了”的漂移，比直接写错数字更难发现，因为测试只查 `sizes` 存不存在，不查它和 CSS 对不对得上。
 
-## 一、插件里的 576px 是从哪冒出来的
+## 插件里的 576px 是从哪冒出来的
 
 项目里有个很小的 Markdown hast 插件 `plugins/markdown-image-sizes.mjs`。它的作用本来是好事：Astro 默认给 `layout: "constrained"` 的图片算出的 `sizes` 用的是**原图像素宽度**，也就是 `(min-width: 1152px) 1152px, 100vw`。而正文图片在屏幕上根本不可能撑到 1152px，所以插件会在构建时把 `sizes` 覆盖掉。
 
@@ -39,7 +39,7 @@ ctx.setProperty(node, 'sizes', `(min-width: ${MAX_DISPLAY_PX}px) ${MAX_DISPLAY_P
 
 也就是说，CSS 删掉 36rem 上限的那次改动是干净的，但它把插件和文档忘在了原地。
 
-## 二、32px 什么时候真的会变成字节
+## 32px 什么时候真的会变成字节
 
 `sizes` 不直接决定图片显示多宽（显示宽度由 CSS 决定），它只决定浏览器从 `srcset` 里挑哪一档文件。多算 32px 会不会多下流量，取决于“宽度 × DPR”会不会跨过 `srcset` 里的档位线。
 
@@ -57,7 +57,7 @@ ctx.setProperty(node, 'sizes', `(min-width: ${MAX_DISPLAY_PX}px) ${MAX_DISPLAY_P
 
 这也解释了为什么这个问题一直没被察觉：用 1x 外接显示器或 2x Retina 屏检查的人，永远看不出差别。
 
-## 三、窄屏下的第二层偏差
+## 窄屏下的第二层偏差
 
 插件写的 `sizes` 是 `(min-width: 576px) 576px, 100vw`。当视口宽度小于 576px 时，浏览器会按 `100vw`（整个屏幕宽度）去选图；但在手机上，正文容器还有左右内边距。
 
@@ -65,7 +65,7 @@ ctx.setProperty(node, 'sizes', `(min-width: ${MAX_DISPLAY_PX}px) ${MAX_DISPLAY_P
 
 窄屏下更准确的写法是把 `100vw` 换成 `calc(100vw - 40px)`，或者直接让 `sizes` 与 `--gutter` 同步。
 
-## 四、修复建议与没有做的事
+## 修复建议与没有做的事
 
 最小改动只需要改插件里的常量：把 `MAX_DISPLAY_PX` 从 `36 * 16` 改成 `34 * 16`（544），窄屏部分的 `100vw` 改成 `calc(100vw - 40px)`，同时更新插件顶部注释和 `docs/操作文档.md` 第 3.4 节里“36rem（=576px）”的说法。
 
